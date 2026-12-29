@@ -1,0 +1,260 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TipoIva {
+  AFECTO
+  EXENTO
+}
+
+enum EstadoVenta {
+  BORRADOR
+  CONFIRMADA
+  FACTURADA
+}
+
+enum OrigenVenta {
+  POS
+  FACTURACION_DIRECTA
+}
+
+enum EstadoFactura {
+  PENDIENTE
+  EMITIDA
+  RECHAZADA
+  ANULADA
+}
+
+enum TipoDocumento {
+  FACTURA_AFECTA
+  FACTURA_EXENTA
+  NOTA_CREDITO
+}
+
+enum TipoMovimientoStock {
+  ENTRADA
+  SALIDA
+  AJUSTE
+  REVERSA
+}
+
+enum TipoEventoFactura {
+  CREADA
+  EMISION_INICIADA
+  EMISION_ACEPTADA
+  EMISION_RECHAZADA
+  REINTENTO_SOLICITADO
+  PDF_GENERADO
+  PDF_ERROR
+}
+
+model Cliente {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  rut             String    @unique @db.VarChar(12)
+  razonSocial     String    @map("razon_social") @db.VarChar(200)
+  giro            String    @db.VarChar(200)
+  direccion       String    @db.VarChar(300)
+  comuna          String    @db.VarChar(100)
+  correo          String    @db.VarChar(254)
+  telefono        String?   @db.VarChar(30)
+  activo          Boolean   @default(true)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ventas          Venta[]
+  facturas        Factura[]
+
+  @@index([razonSocial])
+  @@index([activo])
+  @@map("clientes")
+}
+
+model Producto {
+  id              String             @id @default(uuid(7)) @db.Uuid
+  sku             String?            @unique @db.VarChar(50)
+  nombre          String             @db.VarChar(200)
+  descripcion     String?            @db.Text
+  precioVenta     Int                @map("precio_venta")
+  tipoIva         TipoIva            @map("tipo_iva")
+  stockActual     Int                @default(0) @map("stock_actual")
+  stockMinimo     Int                @default(0) @map("stock_minimo")
+  activo          Boolean            @default(true)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ventaDetalles   VentaDetalle[]
+  facturaDetalles FacturaDetalle[]
+  movimientos     MovimientoStock[]
+
+  @@index([nombre])
+  @@index([activo])
+  @@index([activo, stockActual, stockMinimo])
+  @@map("productos")
+}
+
+model Secuencia {
+  clave     String   @id @db.VarChar(40)
+  valor     BigInt   @default(0)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@map("secuencias")
+}
+
+model Venta {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  numeroInterno  String          @unique @map("numero_interno") @db.VarChar(20)
+  estado         EstadoVenta     @default(CONFIRMADA)
+  origen         OrigenVenta
+  clienteId      String?         @map("cliente_id") @db.Uuid
+  facturaId      String?         @map("factura_id") @db.Uuid
+  idempotencyKey String          @unique @map("idempotency_key") @db.Uuid
+  neto           Int
+  iva            Int
+  exento         Int
+  total          Int
+  fecha          DateTime        @db.Timestamptz(3)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  cliente        Cliente?        @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  factura        Factura?        @relation(fields: [facturaId], references: [id], onDelete: Restrict)
+  detalles       VentaDetalle[]
+  movimientos    MovimientoStock[]
+
+  @@index([estado, fecha])
+  @@index([clienteId])
+  @@index([facturaId])
+  @@map("ventas")
+}
+
+model VentaDetalle {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  ventaId         String        @map("venta_id") @db.Uuid
+  productoId      String?       @map("producto_id") @db.Uuid
+  nombreProducto  String        @map("nombre_producto") @db.VarChar(200)
+  sku             String?       @db.VarChar(50)
+  cantidad        Int
+  precioUnitario  Int           @map("precio_unitario")
+  tipoIva         TipoIva       @map("tipo_iva")
+  neto            Int
+  iva             Int
+  exento          Int
+  total           Int
+  venta           Venta         @relation(fields: [ventaId], references: [id], onDelete: Restrict)
+  producto        Producto?     @relation(fields: [productoId], references: [id], onDelete: Restrict)
+  facturaDetalle  FacturaDetalle?
+
+  @@unique([ventaId, productoId])
+  @@index([ventaId])
+  @@index([productoId])
+  @@map("venta_detalles")
+}
+
+model Factura {
+  id                    String          @id @default(uuid(7)) @db.Uuid
+  folioSimulado         Int?            @unique @map("folio_simulado")
+  tipoDocumento         TipoDocumento   @map("tipo_documento")
+  estado                EstadoFactura   @default(PENDIENTE)
+  clienteId             String?         @map("cliente_id") @db.Uuid
+  rutReceptor           String          @map("rut_receptor") @db.VarChar(12)
+  razonSocial           String          @map("razon_social") @db.VarChar(200)
+  giro                  String          @db.VarChar(200)
+  direccion             String          @db.VarChar(300)
+  comuna                String          @db.VarChar(100)
+  emisorRut             String          @map("emisor_rut") @db.VarChar(12)
+  emisorRazonSocial     String          @map("emisor_razon_social") @db.VarChar(200)
+  emisorGiro            String          @map("emisor_giro") @db.VarChar(200)
+  emisorDireccion       String          @map("emisor_direccion") @db.VarChar(300)
+  emisorComuna          String          @map("emisor_comuna") @db.VarChar(100)
+  emisorCorreo          String          @map("emisor_correo") @db.VarChar(254)
+  correo                String?         @map("correo") @db.VarChar(254)
+  telefono              String?         @map("telefono") @db.VarChar(30)
+  neto                  Int
+  iva                   Int
+  exento                Int
+  total                 Int
+  fechaSolicitud        DateTime      @map("fecha_solicitud") @db.Timestamptz(3)
+  fechaAceptacion       DateTime?     @map("fecha_aceptacion") @db.Timestamptz(3)
+  fechaEmisionEfectiva  DateTime?     @map("fecha_emision_efectiva") @db.Timestamptz(3)
+  idempotencyKey        String        @unique @map("idempotency_key") @db.Uuid
+  documentoReferenciaId String?       @map("documento_referencia_id") @db.Uuid
+  creadoPor             String?       @map("creado_por") @db.VarChar(100)
+  proveedor             String        @db.VarChar(50)
+  proveedorDocumentoId  String?       @map("proveedor_documento_id") @db.VarChar(255)
+  pdfPath               String?       @map("pdf_path") @db.VarChar(500)
+  xmlPath               String?       @map("xml_path") @db.VarChar(500)
+  createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  cliente               Cliente?      @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  documentoReferencia   Factura?      @relation("ReferenciaDocumento", fields: [documentoReferenciaId], references: [id], onDelete: Restrict)
+  documentosReferenciados Factura[]  @relation("ReferenciaDocumento")
+  ventas                FacturaEvento[]
+  detalles              FacturaDetalle[]
+  eventos               FacturaEvento[]
+
+  @@index([estado, fechaEmisionEfectiva])
+  @@index([rutReceptor])
+  @@index([clienteId])
+  @@index([documentoReferenciaId])
+  @@map("facturas")
+}
+
+model FacturaDetalle {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  facturaId       String        @map("factura_id") @db.Uuid
+  productoId      String?       @map("producto_id") @db.Uuid
+  ventaDetalleId  String?       @unique @map("venta_detalle_id") @db.Uuid
+  nombreProducto  String        @map("nombre_producto") @db.VarChar(200)
+  sku             String?       @db.VarChar(50)
+  cantidad        Int
+  precioUnitario  Int           @map("precio_unitario")
+  tipoIva         TipoIva       @map("tipo_iva")
+  neto            Int
+  iva             Int
+  exento          Int
+  total           Int
+  factura         Factura       @relation(fields: [facturaId], references: [id], onDelete: Restrict)
+  producto        Producto?     @relation(fields: [productoId], references: [id], onDelete: Restrict)
+  ventaDetalle    VentaDetalle? @relation(fields: [ventaDetalleId], references: [id], onDelete: Restrict)
+
+  @@index([facturaId])
+  @@index([productoId])
+  @@map("factura_detalles")
+}
+
+model MovimientoStock {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  productoId     String              @map("producto_id") @db.Uuid
+  ventaId        String?             @map("venta_id") @db.Uuid
+  tipoMovimiento TipoMovimientoStock @map("tipo_movimiento")
+  cantidad       Int
+  motivo         String              @db.VarChar(300)
+  idempotencyKey String              @unique @map("idempotency_key") @db.VarChar(120)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  producto       Producto            @relation(fields: [productoId], references: [id], onDelete: Restrict)
+  venta          Venta?              @relation(fields: [ventaId], references: [id], onDelete: Restrict)
+
+  @@index([productoId, createdAt])
+  @@index([ventaId])
+  @@map("movimientos_stock")
+}
+
+model FacturaEvento {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  facturaId       String        @map("factura_id") @db.Uuid
+  tipo            TipoEventoFactura
+  estadoAnterior  EstadoFactura? @map("estado_anterior")
+  estadoNuevo     EstadoFactura? @map("estado_nuevo")
+  proveedor       String?       @db.VarChar(50)
+  codigo          String?       @db.VarChar(80)
+  mensaje         String?       @db.Text
+  metadata        Json?
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  factura         Factura       @relation(fields: [facturaId], references: [id], onDelete: Restrict)
+
+  @@index([facturaId, createdAt])
+  @@map("factura_eventos")
+}

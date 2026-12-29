@@ -1,0 +1,43 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: gestiona-dte-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: gestiona_dte
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d gestiona_dte"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - gestiona-dte
+
+  prisma:
+    image: prismagraphql/prisma:2.52.0
+    container_name: gestiona-dte-prisma-generate
+    restart: "no"
+    volumes:
+      - ./:/workspace
+    environment:
+      - PRISMA_CLIENT_GENERATOR_CLIENT_RUNTIME=debian-openssl-3.4.x
+    command: ["prisma", "generate"]
+    networks:
+      - gestiona-dte
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  gestiona-dte:
+    driver: bridge
