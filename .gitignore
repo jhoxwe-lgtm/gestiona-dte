@@ -39,6 +39,10 @@ Thumbs.db
 # Storage
 storage/
 
+# Generated code
+src/generated/
+tsconfig.tsbuildinfo
+
 # Temporary
 tmp/
 temp/

@@ -1,14 +1,16 @@
-import { PrismaClient } from '@prisma/client'
-import { randomUUID } from 'crypto'
+import 'dotenv/config'
+import { PrismaClient } from '../src/generated/prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
+import { Pool } from 'pg'
 
-const prisma = new PrismaClient()
+const adapter = new PrismaPg(
+  new Pool({ connectionString: process.env.DATABASE_URL })
+)
+
+const prisma = new PrismaClient({ adapter })
 
 async function main() {
-  // Limpiar datos anteriores (idempotente)
-  await prisma.cliente.deleteMany()
-  await prisma.producto.deleteMany()
-  await prisma.secuencia.deleteMany()
-
+  // Upsert idempotente: si existe, actualiza (sin cambios); si no, crea
   // Crear cliente demo (upsert para idempotencia)
   const cliente = await prisma.cliente.upsert({
     where: { rut: '12.345.678-5' },

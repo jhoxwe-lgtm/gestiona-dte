@@ -1,7 +1,8 @@
-import { PrismaClient } from '@prisma/client'
 import { Pool } from 'pg'
+import { PrismaPg } from '@prisma/adapter-pg'
+import { PrismaClient } from '@/generated/prisma/client'
 
-// Pool de conexión PostgreSQL
+// Pool de conexión PostgreSQL (usado por PrismaPg y por scripts locales)
 export const dbPool = new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 20,
@@ -9,25 +10,26 @@ export const dbPool = new Pool({
   connectionTimeoutMillis: 2000,
 })
 
-// Prisma Client singleton
+// Prisma Client singleton (requiere driver adapter en Prisma 7)
 let prisma: PrismaClient
 
 declare global {
-  // Allow global `var` in the browser, but in production we want to avoid
-  // creating multiple instances of Prisma Client
-  // eslint-disable-next-line no-var
   var prisma: PrismaClient | undefined
 }
 
+const createPrismaClient = (): PrismaClient => {
+  const adapter = new PrismaPg(dbPool)
+  return new PrismaClient({ adapter })
+}
+
 if (process.env.NODE_ENV === 'production') {
-  prisma = new PrismaClient()
-  prisma.$connect()
+  prisma = createPrismaClient()
 } else {
-  // In development, use a global variable to prevent multiple instances
+  // En desarrollo se reusa una instancia global para evitar múltiples clientes
   if (!global.prisma) {
-    global.prisma = new PrismaClient()
+    global.prisma = createPrismaClient()
   }
   prisma = global.prisma
 }
 
-export { prisma }
+export { prisma, createPrismaClient }

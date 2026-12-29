@@ -16,7 +16,7 @@ export class MockBillingProvider implements BillingProvider {
   private resultadosCache = new Map<string, BillingResult>()
 
   constructor(options?: { rechazarRut?: string }) {
-    if (options?.RechazarRut) this.rechazarRut = options.RechazarRut
+    if (options?.rechazarRut) this.rechazarRut = options.rechazarRut
   }
 
   async emit(request: BillingRequest): Promise<BillingResult> {

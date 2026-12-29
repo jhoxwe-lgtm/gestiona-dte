@@ -5,7 +5,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum TipoIva {
@@ -191,7 +190,7 @@ model Factura {
   cliente               Cliente?      @relation(fields: [clienteId], references: [id], onDelete: Restrict)
   documentoReferencia   Factura?      @relation("ReferenciaDocumento", fields: [documentoReferenciaId], references: [id], onDelete: Restrict)
   documentosReferenciados Factura[]  @relation("ReferenciaDocumento")
-  ventas                FacturaEvento[]
+  ventas                Venta[]
   detalles              FacturaDetalle[]
   eventos               FacturaEvento[]
 

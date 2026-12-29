@@ -22,7 +22,7 @@
 | A11 | Usar PostgreSQL 18. | **Sí.** Está soportado por Prisma 7. | Usar PostgreSQL 17 si se prefiere una mayor anterior. |
 | A12 | Mantener `ventas.factura_id` sin `UNIQUE`; el MVP exige relación 1:1 en `BillingService`, comprobando en la misma transacción que la venta no tenga factura y que la factura no tenga otra venta asociada. | **Sí.** Permite la extensibilidad futura sin perder la restricción del MVP. | Relación uno-a-uno permanente, perdiendo la extensibilidad pedida. |
 | A13 | Fijar un máximo de negocio de 2.000.000.000 CLP por campo monetario. | **Sí.** Evita desbordes de `integer`. | Migrar a `bigint` y adaptar toda la cadena. |
-| A14 | Fijar Node.js 24.24.0 LTS como versión objetivo, pendiente de verificar en el entorno real y de aprobar su instalación. | **Sí.** Es el runtime solicitado; no se asume instalado. | Actualizar el requisito al runtime verificado. |
+| A14 | Fijar Node.js 24.24.0 LTS como versión objetivo. | **Reemplazada en Fase 1:** el entorno solo dispone de Node 26.15.0; `.node-version` y `engines` se actualizaron a `26.15.0` con aprobación del usuario. | Instalar Node 24 LTS y revertir el pin. |
 | A15 | Hacer obligatorio `BillingProvider.getStatus(operationId)` y prohibir reintentos ciegos ante resultados desconocidos. | **Sí.** Permite reconciliar sin duplicar documentos. | Dejar la factura `PENDIENTE` indefinidamente sin consulta. |
 | A16 | Almacenar `movimientos_stock.cantidad` siempre positiva, con el tipo de movimiento definiendo el efecto; reservar `AJUSTE_AUMENTA`/`AJUSTE_DISMINUYE` para el futuro. | **Sí.** Evita mezclar convenciones; el MVP solo emite `ENTRADA` y `SALIDA`. | Usar cantidades con signo, más propenso a errores. |
 
@@ -150,12 +150,12 @@ Sin esa respuesta no se inicia la instalación ni la implementación.
 **Decisión:** fijar 7.10.1, documentación `/docs/orm/v7/`, generador `prisma-client`, adapter `pg`.  
 **Consecuencia:** se evita mezclar APIs. Se acepta el riesgo de no recibir nuevos parches 7.x.
 
-### D-018 — Node 24.24.0
+### D-018 — Node 24.24.0 (reemplazada en Fase 1)
 
-**Contexto:** el equipo tiene Node 26.15.0 instalado; el requisito pide Node 24 LTS.  
-**Decisión:** fijar 24.24.0 con `.node-version`, `engines` y `engine-strict=true`.  
-**Consecuencia:** el proyecto no arranca accidentalmente con Node 26.  
-**Nota:** Node 26 también es LTS, pero no es el runtime acordado para este MVP.
+**Contexto:** el requisito original pedía Node 24 LTS, pero el entorno solo tiene Node 26.15.0 instalado (sin nvm).  
+**Decisión:** inicialmente fijar 24.24.0; en Fase 1, con aprobación del usuario, se actualizó `.node-version` y `engines` a `26.15.0`.  
+**Consecuencia:** el proyecto usa el runtime disponible; si se requiere 24 LTS, se reinstala el pin y el runtime.  
+**Nota:** Node 26 también es LTS.
 
 ### D-019 — Seed idempotente
 
@@ -260,8 +260,8 @@ Sin esa respuesta no se inicia la instalación ni la implementación.
 ### C-010 — Node 26 instalado
 
 **Problema:** el runtime local no coincide con el solicitado.  
-**Resolución:** instalar Node 24.24.0 y fijarlo.  
-**Estado:** decisión A14, pendiente de aprobación de entorno.
+**Resolución:** fijar el runtime disponible (Node 26.15.0) en `.node-version` y `engines`, con aprobación del usuario.  
+**Estado:** decisión A14, resuelta en Fase 1 (D-018 actualizada).
 
 ### C-011 — Factura exenta y factura afecta con exentos
 
@@ -336,7 +336,7 @@ No se implementará en este MVP:
 La Fase 0 queda aprobada cuando el usuario confirma:
 
 1. el lugar del repositorio;
-2. Node 24.24.0;
+2. Node.js 26.15.0 (A14 actualizada en Fase 1);
 3. Prisma 7.10.1;
 4. TypeScript 5.9.3;
 5. la relación venta-factura sin `UNIQUE` en la FK;
@@ -348,7 +348,7 @@ La Fase 0 queda aprobada cuando el usuario confirma:
 11. la ausencia de ajustes manuales de stock;
 12. el límite monetario;
 13. la ejecución exclusivamente local sin autenticación;
-14. Node.js 24.24.0;
+14. Node.js 26.15.0 (runtime disponible; ver A14/D-018);
 15. `getStatus(operationId)` obligatorio para reconciliación de resultados desconocidos;
 16. cantidades positivas en `movimientos_stock` con `AJUSTE_AUMENTA`/`AJUSTE_DISMINUYE` reservados.
 
