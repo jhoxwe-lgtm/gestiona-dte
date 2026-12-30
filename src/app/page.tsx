@@ -1,23 +1,109 @@
-export default function HomePage() {
+import Link from 'next/link'
+import { prisma } from '@/lib/db'
+import { isLowStock } from '@/modules/productos/domain/product.rules'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+
+export const dynamic = 'force-dynamic'
+
+export default async function HomePage() {
+  let dbConnected = false
+  let activeProductsCount = 0
+  let lowStockCount = 0
+  let movementsCount = 0
+
+  try {
+    const [products, movs] = await Promise.all([
+      prisma.producto.findMany({
+        where: { activo: true },
+        select: { stockActual: true, stockMinimo: true },
+      }),
+      prisma.movimientoStock.count(),
+    ])
+    dbConnected = true
+    activeProductsCount = products.length
+    lowStockCount = products.filter((p) =>
+      isLowStock(p.stockActual, p.stockMinimo)
+    ).length
+    movementsCount = movs
+  } catch {
+    dbConnected = false
+  }
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-4">
-      <div className="max-w-md w-full space-y-6 text-center">
-        <h1 className="text-3xl font-bold">GestionaDTE</h1>
-        <p className="text-slate-600">
-          Gestión de Documentos Tributarios ELECTRÓNICOS - MVP
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Panel general</h1>
+        <p className="text-sm text-slate-500">
+          Estado del sistema y acceso a Productos e Inventario (Fase 2).
         </p>
-        <div className="border rounded-lg p-4">
-          <h2 className="font-medium mb-2">Estado del sistema</h2>
-          <ul className="text-sm text-slate-500 space-y-1">
-            <li>✅ Documentación de Fase 0 disponible</li>
-            <li>⏳ Conexión a base de datos pendiente</li>
-            <li>⏳ Configuración de Prisma pendiente</li>
-          </ul>
-        </div>
-        <div className="border-t pt-4 text-xs text-slate-400">
-          <p>Simulación tributaria - Sin validez legal</p>
-        </div>
       </div>
-    </main>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader>
+            <CardDescription>PostgreSQL 18</CardDescription>
+            <CardTitle className="flex items-center gap-2">
+              {dbConnected ? (
+                <Badge variant="success">Conectado</Badge>
+              ) : (
+                <Badge variant="destructive">Sin conexión</Badge>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-xs text-slate-500">
+            Puerto local 127.0.0.1:5433
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardDescription>Productos activos</CardDescription>
+            <CardTitle className="text-2xl">{activeProductsCount}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Link href="/productos" className="text-xs font-medium">
+              Administrar catálogo →
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardDescription>Alertas de stock bajo</CardDescription>
+            <CardTitle className="text-2xl flex items-center gap-2">
+              {lowStockCount}
+              {lowStockCount > 0 && <Badge variant="warning">Atención</Badge>}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Link
+              href="/productos?stockBajo=1"
+              className="text-xs font-medium"
+            >
+              Ver productos con stock bajo →
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardDescription>Movimientos registrados</CardDescription>
+            <CardTitle className="text-2xl">{movementsCount}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Link href="/inventario" className="text-xs font-medium">
+              Ir a inventario →
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   )
 }
