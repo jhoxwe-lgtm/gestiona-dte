@@ -1,98 +1,147 @@
-# GestionaDTE
+<div align="center">
 
-Monolito modular local para el MVP de gestión de Documentos Tributarios Electrónicos **simulados** (sin integración real con el SII).
+# ⚡ GestionaDTE
 
-**Stack:** Next.js 16.5.3 (App Router + Server Actions), Prisma ORM 7.10.1 (`@prisma/adapter-pg`), PostgreSQL 18, Tailwind CSS 4.3.5, `@react-pdf/renderer` 4.9.2, TypeScript 5.9.3 estricto, Vitest 2.0.0 y Playwright 1.66.1.
+**Monolito modular local para gestión de ventas, inventario y Documentos Tributarios Electrónicos (simulados)**
 
-> **Advertencia:** esta aplicación es un entorno de simulación tributaria de ejecución exclusivamente local (`127.0.0.1`), sin autenticación y sin validez legal ante el SII.
+[![Next.js](https://img.shields.io/badge/Next.js-16.5.3-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Prisma](https://img.shields.io/badge/Prisma-7.10.1-2D3748?style=for-the-badge&logo=prisma&logoColor=white)](https://www.prisma.io/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3.5-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Tests](https://img.shields.io/badge/Vitest_%2B_Playwright-37_Passing-10B981?style=for-the-badge)](docs/informe-fase-6.md)
 
----
+> **Entorno de simulación tributaria:** pensado para ejecución **100% local (`127.0.0.1`)**, sin autenticación y **sin integración ni validez ante el SII**.
 
-## Módulos implementados (MVP completo)
-
-- **Panel general (`/`):** estado de PostgreSQL 18 y métricas operativas.
-- **Productos (`/productos`):** CRUD lógico (nunca borrado físico), precios enteros CLP con IVA incluido (`AFECTO` / `EXENTO`), normalización de SKU, búsqueda y filtro de stock bajo.
-- **Inventario (`/inventario`):** entradas de stock (`ENTRADA`) transaccionales e idempotentes, alertas de stock bajo e historial auditable.
-- **Ventas (`/ventas` y `/ventas/[id]`):** carrito, cálculo entero de neto/IVA/exento con redondeo half-up, confirmación atómica con descuento de stock, protección contra doble envío y snapshots históricos inmutables.
-- **Clientes (`/clientes`):** CRUD lógico con validación y normalización de RUT (módulo 11) y correo opcional.
-- **Facturación Mock (`/facturacion`, `/facturas` y `/facturas/[id]`):** emisión desde venta existente (relación 1:1 en `BillingService`) y facturación directa, `MockBillingProvider` desacoplado, folios simulados vía `SequenceService`, reconciliación con `getStatus()`, eventos append-only y triggers de inmutabilidad en PostgreSQL.
-- **Documentos PDF (`/api/facturas/[id]/pdf`):** generación A4 en servidor con `@react-pdf/renderer`, marcas visibles de simulación, timbre ficticio, almacenamiento local atómico en `/storage/` (fuera de `public/`), previsualización/impresión y descarga.
+</div>
 
 ---
 
-## Requisitos
+## Vista previa de la interfaz
 
-- Node.js `26.15.0` (ver `.node-version` y `docs/decisions.md` A14).
-- npm `11.x`.
-- Docker Desktop (para PostgreSQL 18 en `127.0.0.1:5433`).
+GestionaDTE cuenta con diseño **Minimalist Dark Neon** predeterminado y selector de **tema Claro / Oscuro** persistente en la barra superior.
 
----
+<p align="center">
+  <img src="docs/images/dashboard-dark.png" alt="Panel general en tema oscuro" width="92%" />
+  <br />
+  <sub><b>Panel general (Tema Oscuro predeterminado):</b> estado en tiempo real de PostgreSQL 18, catálogo, alertas y facturación.</sub>
+</p>
 
-## Instalación y arranque
-
-1. Instalar dependencias:
-   ```bash
-   npm install
-   ```
-2. Crear `.env` a partir de `.env.example`:
-   ```bash
-   cp .env.example .env
-   ```
-   `.env` está excluido de Git y nunca debe versionarse.
-3. Levantar PostgreSQL 18 (publicado exclusivamente en `127.0.0.1:5433`):
-   ```bash
-   docker compose up -d postgres
-   ```
-4. Aplicar migraciones y ejecutar seed idempotente:
-   ```bash
-   npm run db:migrate
-   npm run db:seed
-   ```
-5. Iniciar en desarrollo (enlazado a `127.0.0.1`):
-   ```bash
-   npm run dev
-   ```
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/ventas-dark.png" alt="Zona de ventas en tema oscuro" width="100%" />
+      <br />
+      <sub><b>Zona de Ventas (POS):</b> carrito, desglose entero de IVA y confirmación atómica.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/facturacion-light.png" alt="Facturación simulada en tema claro" width="100%" />
+      <br />
+      <sub><b>Facturación Mock (Tema Claro):</b> emisión desde venta o directa con autocompletado de RUT.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## Scripts disponibles
+## Cómo funciona el flujo completo
 
-| Script | Descripción |
+```mermaid
+flowchart LR
+    P["1. Productos e Inventario<br/>Catálogo CLP + ENTRADA"] --> V["2. Zona de Ventas<br/>Carrito + Descuento atómico"]
+    V --> C["3. Clientes<br/>RUT módulo 11"]
+    C --> F["4. Facturación Mock<br/>Folio simulado + 1:1"]
+    F --> PDF["5. Documento PDF A4<br/>Marca de simulación + Descarga"]
+```
+
+1. **Productos e Inventario:** administras tu catálogo con precios enteros CLP (IVA incluido) y registras entradas de stock (`ENTRADA`) en una sola transacción. Nunca hay borrados físicos.
+2. **Ventas:** armas el carrito, el servidor calcula **Neto, IVA (19%) y Exento** con redondeo entero *half-up*, bloquea filas contra concurrencia y descuenta el stock una sola vez mediante `idempotency_key`.
+3. **Clientes:** validas y normalizas RUT chileno (módulo 11) con autocompletado directo en facturación.
+4. **Facturación Mock:** emites desde una venta existente (relación 1:1 protegida) o por facturación directa. Los folios se asignan vía `SequenceService` solo si el proveedor acepta, y las facturas emitidas quedan protegidas por **triggers de inmutabilidad en PostgreSQL**.
+5. **PDF Simulado:** se renderiza en servidor con `@react-pdf/renderer`, se guarda de forma privada en `/storage/` y se descarga o previsualiza con leyendas visibles de simulación y timbre ficticio.
+
+---
+
+## Módulos disponibles
+
+| Ruta | Módulo | Descripción |
+|---|---|---|
+| `/` | **Panel general** | Métricas en vivo de PostgreSQL 18, stock bajo, ventas y facturas. |
+| `/productos` | **Productos** | Crear, editar, buscar por nombre/SKU, filtrar stock bajo y activar/desactivar. |
+| `/inventario` | **Inventario** | Alertas de stock bajo, registro de entradas `ENTRADA` e historial auditable. |
+| `/ventas` | **Ventas** | Carrito POS, cálculo tributario entero, confirmación atómica e historial (`/ventas/[id]`). |
+| `/clientes` | **Clientes** | Directorio de receptores con validación módulo 11 y correo opcional. |
+| `/facturacion` | **Facturación** | Emisión desde venta existente o facturación directa con autocompletado por RUT. |
+| `/facturas` | **Facturas y PDF** | Historial, detalle de snapshots, reconciliación `getStatus()` y descarga/impresión PDF. |
+
+---
+
+## Puesta en marcha en 5 pasos
+
+### Requisitos previos
+
+- **Node.js** `26.15.0` (ver `.node-version`) y **npm** `11.x`
+- **Docker Desktop** (para PostgreSQL 18)
+
+### Instalación
+
+```bash
+# 1. Instalar dependencias
+npm install
+
+# 2. Configurar variables de entorno locales (no se versiona .env)
+cp .env.example .env
+
+# 3. Levantar PostgreSQL 18 (publicado solo en 127.0.0.1:5433)
+docker compose up -d postgres
+
+# 4. Aplicar migraciones y cargar datos demo idempotentes
+npm run db:migrate
+npm run db:seed
+
+# 5. Iniciar la aplicación en http://127.0.0.1:3000
+npm run dev
+```
+
+---
+
+## Scripts y pruebas
+
+| Comando | Qué hace |
 |---|---|
-| `npm run dev` | Next.js en desarrollo (`127.0.0.1`) |
-| `npm run build` | Compilación de producción |
-| `npm run start` | Servidor de producción (`127.0.0.1`) |
-| `npm run lint` | ESLint 9 (flat config) |
-| `npm run typecheck` | TypeScript estricto (`tsc --noEmit`) |
-| `npm run db:migrate` | `prisma migrate deploy` |
-| `npm run db:seed` | Seed idempotente (`tsx prisma/seed.ts`) |
-| `npm run db:studio` | Prisma Studio |
-| `npm test` | Pruebas unitarias e integración (Vitest) |
-| `npm run test:e2e` | Pruebas E2E de flujo completo (Playwright) |
+| `npm run dev` | Inicia Next.js en desarrollo (`127.0.0.1:3000`) |
+| `npm run build` | Compila el proyecto para producción |
+| `npm run start` | Inicia el build de producción (`127.0.0.1:3000`) |
+| `npm run lint` | Ejecuta ESLint 9 (flat config) |
+| `npm run typecheck` | Verificación estricta de TypeScript (`tsc --noEmit`) |
+| `npm test` | Ejecuta pruebas unitarias e integración contra PostgreSQL real (Vitest) |
+| `npm run test:e2e` | Ejecuta pruebas End-to-End en Chromium (Playwright) |
+| `npm run db:migrate` | Aplica migraciones pendientes (`prisma migrate deploy`) |
+| `npm run db:seed` | Ejecuta el seed idempotente de demo |
+| `npm run db:studio` | Abre Prisma Studio |
 
 ---
 
-## Respaldo y restauración manual (PostgreSQL + `/storage`)
+## Respaldo y restauración manual
 
-Para respaldar datos locales y PDFs generados:
+Para resguardar tus datos locales y PDFs generados en `/storage/`:
 
 ```powershell
-# Respaldo de base de datos
+# Exportar base de datos PostgreSQL
 docker exec gestiona-dte-postgres pg_dump -U postgres gestiona_dte > backup_gestiona_dte.sql
 
-# Restauración (sobre base limpia)
+# Restaurar en una base limpia
 Get-Content backup_gestiona_dte.sql | docker exec -i gestiona-dte-postgres psql -U postgres -d gestiona_dte
 ```
 
-Respalda conjuntamente la carpeta local `storage/` para conservar los PDFs generados.
+> Recuerda respaldar también la carpeta local `storage/` junto al volcado SQL.
 
 ---
 
 ## Documentación técnica
 
-- [docs/architecture.md](docs/architecture.md)
-- [docs/database-design.md](docs/database-design.md)
-- [docs/decisions.md](docs/decisions.md)
-- [docs/roadmap.md](docs/roadmap.md)
-- [docs/informe-fase-1.md](docs/informe-fase-1.md)
-- [docs/informe-fase-6.md](docs/informe-fase-6.md)
+- [Arquitectura de la solución](docs/architecture.md)
+- [Diseño de base de datos](docs/database-design.md)
+- [Registro de decisiones y riesgos](docs/decisions.md)
+- [Roadmap y plan de pruebas](docs/roadmap.md)
+- [Informe de Fase 1](docs/informe-fase-1.md) · [Informe de cierre (Fase 6)](docs/informe-fase-6.md)
