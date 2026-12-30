@@ -139,6 +139,7 @@ No se implementarán módulos futuros “por si acaso”. Las únicas preparacio
 - Validación de stock en UI y, obligatoriamente, en servidor.
 - Confirmación con clave de idempotencia.
 - Transacción de venta + detalles + stock + movimientos.
+- Migración SQL aditiva de restricciones y triggers de ventas: `CHECK (total = neto + iva + exento)` en `ventas` y `venta_detalles`, `CHECK (cantidad > 0)` en `venta_detalles`, y trigger `venta_confirmada_protegida`.
 - Historial de ventas y detalle.
 - Estado de facturación visible.
 - Botón de confirmación protegido contra doble envío.
@@ -182,6 +183,7 @@ No se implementarán módulos futuros “por si acaso”. Las únicas preparacio
 - Idempotencia de factura.
 - Estados, eventos, rechazo y reintento manual de la misma factura.
 - Historial de facturas.
+- Migración SQL aditiva de restricciones y triggers de facturación e inmutabilidad (`docs/database-design.md` §4.1, §4.6, §4.7, §7.3): `CHECK` de `clientes.rut`, `facturas` (`total`, `folio_simulado > 0`, consistencia de `EMITIDA`), `factura_detalles`, y triggers `facturas_no_delete`, `factura_detalles_no_delete`, `factura_emitida_protegida`, `factura_detalles_emitida_protegida` y `factura_eventos_append_only`.
 - Sin generación de PDF todavía.
 
 ### Criterios de salida

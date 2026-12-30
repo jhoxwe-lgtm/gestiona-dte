@@ -22,7 +22,7 @@ Solo estructura base y configuración. No se implementa código de aplicación f
 - `next.config.mjs` simplificado (Next 16 ya no soporta `experimental.serverActionsEnvelope`, la clave `eslint` ni `typescript` en config).
 - `prisma/schema.prisma`: esquema con modelos, enums, FKs, índices y `@@map`. El datasource ya no lleva `url` (Prisma 7 lo exige en `prisma.config.ts`).
 - `prisma.config.ts`: reescrito con `defineConfig` de `prisma/config`; el datasource se agrega solo si `DATABASE_URL` está definida.
-- `prisma/seed.ts`: seed idempotente (clientes demo, productos demo, secuencias `FACTURA_MOCK` y `VENTA_NUMERO`).
+- `prisma/seed.ts`: seed idempotente (clientes demo, productos demo, secuencias `FACTURA_MOCK` y `VENTA_NUMERO`; en Fase 1.1 se unificó `VENTA_NUMERO` → `VENTA`).
 - `src/app/` (layout, page), `src/lib/db.ts` (PrismaClient singleton con driver adapter `PrismaPg` de `@prisma/adapter-pg`), `src/lib/env.ts` (validación con Zod), `src/providers/billing/` (contrato `BillingProvider` y `MockBillingProvider`).
 - `src/styles/globals.css` migrado a Tailwind CSS 4 (`@import 'tailwindcss'`).
 - `docker-compose.yml` (PostgreSQL 18 con healthcheck y volumen persistente) y `docker/init.sql`.

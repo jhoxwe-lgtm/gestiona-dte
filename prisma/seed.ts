@@ -9,14 +9,51 @@ const adapter = new PrismaPg(
 
 const prisma = new PrismaClient({ adapter })
 
-async function main() {
-  // Upsert idempotente: si existe, actualiza (sin cambios); si no, crea
-  // Crear cliente demo (upsert para idempotencia)
-  const cliente = await prisma.cliente.upsert({
-    where: { rut: '12.345.678-5' },
+const DEMO_PRODUCTS = [
+  {
+    sku: 'PROD-001',
+    nombre: 'Jugo de naranja',
+    descripcion: 'Jugo 100% natural',
+    precioVenta: 1500,
+    tipoIva: 'AFECTO' as const,
+    stockInicial: 100,
+    stockMinimo: 10,
+  },
+  {
+    sku: 'PROD-002',
+    nombre: 'Bebida gaseosa',
+    descripcion: 'Refresco cola 355ml',
+    precioVenta: 1200,
+    tipoIva: 'AFECTO' as const,
+    stockInicial: 200,
+    stockMinimo: 20,
+  },
+] as const
+
+async function seedDemoClient() {
+  const rutNormalizado = '12345678-5'
+  const rutLegacy = '12.345.678-5'
+
+  const existingNormalized = await prisma.cliente.findUnique({
+    where: { rut: rutNormalizado },
+  })
+  const existingLegacy = await prisma.cliente.findUnique({
+    where: { rut: rutLegacy },
+  })
+
+  if (existingLegacy && !existingNormalized) {
+    await prisma.cliente.update({
+      where: { id: existingLegacy.id },
+      data: { rut: rutNormalizado },
+    })
+    return
+  }
+
+  await prisma.cliente.upsert({
+    where: { rut: rutNormalizado },
     update: {},
     create: {
-      rut: '12.345.678-5',
+      rut: rutNormalizado,
       razonSocial: 'Empresa Demo Ltda',
       giro: 'Comercio minorista',
       direccion: 'Calle Principal 123, Santiago',
@@ -25,37 +62,72 @@ async function main() {
       telefono: '+56 9 1234 5678',
     },
   })
+}
 
-  // Crear productos demo (upsert para idempotencia)
-  await prisma.producto.upsert({
-    where: { sku: 'PROD-001' },
-    update: {},
-    create: {
-      sku: 'PROD-001',
-      nombre: 'Jugo de naranja',
-      descripcion: 'Jugo 100% natural',
-      precioVenta: 1500,
-      tipoIva: 'AFECTO',
-      stockActual: 100,
-      stockMinimo: 10,
-    },
-  })
+async function seedDemoProducts() {
+  for (const item of DEMO_PRODUCTS) {
+    const idempotencyKey = `seed:producto:${item.sku}:entrada_inicial`
 
-  await prisma.producto.upsert({
-    where: { sku: 'PROD-002' },
-    update: {},
-    create: {
-      sku: 'PROD-002',
-      nombre: 'Bebida gaseosa',
-      descripcion: 'Refresco cola 355ml',
-      precioVenta: 1200,
-      tipoIva: 'AFECTO',
-      stockActual: 200,
-      stockMinimo: 20,
-    },
-  })
+    await prisma.$transaction(async (tx) => {
+      const existingProduct = await tx.producto.findUnique({
+        where: { sku: item.sku },
+      })
 
-  // Inicializar secuencias
+      if (!existingProduct) {
+        const created = await tx.producto.create({
+          data: {
+            sku: item.sku,
+            nombre: item.nombre,
+            descripcion: item.descripcion,
+            precioVenta: item.precioVenta,
+            tipoIva: item.tipoIva,
+            stockActual: item.stockInicial,
+            stockMinimo: item.stockMinimo,
+          },
+        })
+
+        await tx.movimientoStock.create({
+          data: {
+            productoId: created.id,
+            tipoMovimiento: 'ENTRADA',
+            cantidad: item.stockInicial,
+            motivo: 'Stock inicial de demostración (seed)',
+            idempotencyKey,
+          },
+        })
+        return
+      }
+
+      const existingMovement = await tx.movimientoStock.findUnique({
+        where: { idempotencyKey },
+      })
+
+      if (existingMovement) {
+        // Ya respaldado; ejecución idempotente sin alterar stock ni movimientos
+        return
+      }
+
+      if (existingProduct.stockActual !== item.stockInicial) {
+        throw new Error(
+          `Inconsistencia detectada en ${item.sku}: stock_actual=${existingProduct.stockActual} difiere del esperado (${item.stockInicial}) y no existe movimiento inicial. Resuelve manualmente antes de continuar.`
+        )
+      }
+
+      // El producto existía de Fase 1 con el stock esperado pero sin movimiento inicial
+      await tx.movimientoStock.create({
+        data: {
+          productoId: existingProduct.id,
+          tipoMovimiento: 'ENTRADA',
+          cantidad: item.stockInicial,
+          motivo: 'Stock inicial de demostración (seed)',
+          idempotencyKey,
+        },
+      })
+    })
+  }
+}
+
+async function seedSequences() {
   await prisma.secuencia.upsert({
     where: { clave: 'FACTURA_MOCK' },
     update: {},
@@ -65,15 +137,43 @@ async function main() {
     },
   })
 
-  await prisma.secuencia.upsert({
-    where: { clave: 'VENTA_NUMERO' },
-    update: {},
-    create: {
-      clave: 'VENTA_NUMERO',
-      valor: 0n,
-    },
-  })
+  await prisma.$transaction(async (tx) => {
+    const seqVenta = await tx.secuencia.findUnique({
+      where: { clave: 'VENTA' },
+    })
+    const seqLegacy = await tx.secuencia.findUnique({
+      where: { clave: 'VENTA_NUMERO' },
+    })
 
+    if (seqVenta && seqLegacy) {
+      throw new Error(
+        `Coexistencia detectada en secuencias: VENTA=${seqVenta.valor.toString()} y VENTA_NUMERO=${seqLegacy.valor.toString()}. Resuelve manualmente antes de unificar.`
+      )
+    }
+
+    if (!seqVenta && seqLegacy) {
+      await tx.secuencia.update({
+        where: { clave: 'VENTA_NUMERO' },
+        data: { clave: 'VENTA' },
+      })
+      return
+    }
+
+    if (!seqVenta && !seqLegacy) {
+      await tx.secuencia.create({
+        data: {
+          clave: 'VENTA',
+          valor: 0n,
+        },
+      })
+    }
+  })
+}
+
+async function main() {
+  await seedDemoClient()
+  await seedDemoProducts()
+  await seedSequences()
   console.log('Seed completado exitosamente')
 }
 

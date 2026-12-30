@@ -514,8 +514,6 @@ enum TipoDocumento {
 enum TipoMovimientoStock {
   ENTRADA
   SALIDA
-  AJUSTE
-  REVERSA
 }
 
 enum TipoEventoFactura {
@@ -535,7 +533,7 @@ model Cliente {
   giro            String    @db.VarChar(200)
   direccion       String    @db.VarChar(300)
   comuna          String    @db.VarChar(100)
-  correo          String    @db.VarChar(254)
+  correo          String?   @db.VarChar(254)
   telefono        String?   @db.VarChar(30)
   activo          Boolean   @default(true)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)

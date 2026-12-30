@@ -58,9 +58,10 @@ Las versiones se fijarán de forma exacta en `package.json` y en `package-lock.j
 | `@prisma/adapter-pg` | **7.10.1** | Prisma 7 exige un driver adapter; se usa el adaptador oficial de PostgreSQL. |
 | `pg` | **8.23.1** | Driver subyacente del adaptador. |
 | `@react-pdf/renderer` | **4.9.2** | Generación de PDF en servidor; declara soporte para React 19. |
-| Vitest | **5.1.2** | Pruebas unitarias/integración. |
-| Playwright | **1.66.1** | Pruebas E2E de los flujos principales. |
-| ESLint | **10.17.0** | Análisis estático; se validará con la configuración de Next 16 al crear el proyecto. |
+| Vitest | **2.0.0** (instalada; propuesta inicial 5.1.2) | Pruebas unitarias/integración. Se conserva 2.0.0 instalada en Fase 1. |
+| Playwright | **1.47.0** (instalada; propuesta inicial 1.66.1) | Pruebas E2E de los flujos principales. Se conserva 1.47.0 instalada en Fase 1. |
+| ESLint | **9.32.0** (instalada; propuesta inicial 10.17.0) | Análisis estático; compatible con `eslint-config-next@16.5.3` y `@typescript-eslint/*@8.79.0`. |
+| `@types/react` / `@types/react-dom` | **19.x** | Alineados en Fase 1.1 con React 19.3.1. |
 | Prettier | **3.10.3** | Formato uniforme. |
 
 ### 2.2 Prisma 7.10.1 frente a Prisma 8.0.1

@@ -5,7 +5,7 @@ const EnvSchema = z.object({
   DATABASE_URL: z.string().url().optional(),
   NEXT_PUBLIC_APP_URL: z.string().url().default('http://127.0.0.1:3000'),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-  BILLING_PROVIDER: z.enum(['mock', 'sii']).default('mock'),
+  BILLING_PROVIDER: z.enum(['mock']).default('mock'),
 })
 
 // Parse y validar variables de entorno
