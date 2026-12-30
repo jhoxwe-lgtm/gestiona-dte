@@ -46,3 +46,5 @@ tsconfig.tsbuildinfo
 # Temporary
 tmp/
 temp/
+test-results/
+playwright-report/

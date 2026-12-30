@@ -59,7 +59,7 @@ Las versiones se fijarán de forma exacta en `package.json` y en `package-lock.j
 | `pg` | **8.23.1** | Driver subyacente del adaptador. |
 | `@react-pdf/renderer` | **4.9.2** | Generación de PDF en servidor; declara soporte para React 19. |
 | Vitest | **2.0.0** (instalada; propuesta inicial 5.1.2) | Pruebas unitarias/integración. Se conserva 2.0.0 instalada en Fase 1. |
-| Playwright | **1.47.0** (instalada; propuesta inicial 1.66.1) | Pruebas E2E de los flujos principales. Se conserva 1.47.0 instalada en Fase 1. |
+| Playwright | **1.66.1** | Pruebas E2E de los flujos principales (`@playwright/test@1.66.1` alineado con Next.js 16.5.3 en Fase 6). |
 | ESLint | **9.32.0** (instalada; propuesta inicial 10.17.0) | Análisis estático; compatible con `eslint-config-next@16.5.3` y `@typescript-eslint/*@8.79.0`. |
 | `@types/react` / `@types/react-dom` | **19.x** | Alineados en Fase 1.1 con React 19.3.1. |
 | Prettier | **3.10.3** | Formato uniforme. |

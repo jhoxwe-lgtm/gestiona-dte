@@ -27,7 +27,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               GestionaDTE
             </Link>
-            <p className="text-xs text-slate-500 mt-0.5">MVP Local — Fase 5</p>
+            <p className="text-xs text-slate-500 mt-0.5">MVP Local — Simulación</p>
           </div>
           <nav className="p-3 flex md:flex-col gap-1 overflow-x-auto">
             {navItems.map((item) => {

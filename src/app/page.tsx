@@ -18,15 +18,19 @@ export default async function HomePage() {
   let lowStockCount = 0
   let movementsCount = 0
   let salesCount = 0
+  let invoicesCount = 0
+  let customersCount = 0
 
   try {
-    const [products, movs, sales] = await Promise.all([
+    const [products, movs, sales, invoices, customers] = await Promise.all([
       prisma.producto.findMany({
         where: { activo: true },
         select: { stockActual: true, stockMinimo: true },
       }),
       prisma.movimientoStock.count(),
       prisma.venta.count(),
+      prisma.factura.count({ where: { estado: 'EMITIDA' } }),
+      prisma.cliente.count({ where: { activo: true } }),
     ])
     dbConnected = true
     activeProductsCount = products.length
@@ -35,6 +39,8 @@ export default async function HomePage() {
     ).length
     movementsCount = movs
     salesCount = sales
+    invoicesCount = invoices
+    customersCount = customers
   } catch {
     dbConnected = false
   }
@@ -44,11 +50,11 @@ export default async function HomePage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Panel general</h1>
         <p className="text-sm text-slate-500">
-          Estado del sistema y acceso a Ventas, Productos e Inventario (Fase 3).
+          Estado del sistema y acceso rápido a todos los módulos del MVP.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardDescription>PostgreSQL 18</CardDescription>
@@ -109,12 +115,29 @@ export default async function HomePage() {
 
         <Card>
           <CardHeader>
-            <CardDescription>Movimientos registrados</CardDescription>
-            <CardTitle className="text-2xl">{movementsCount}</CardTitle>
+            <CardDescription>Facturas emitidas</CardDescription>
+            <CardTitle className="text-2xl">{invoicesCount}</CardTitle>
           </CardHeader>
           <CardContent>
+            <Link href="/facturas" className="text-xs font-medium">
+              Ver historial de facturas →
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardDescription>Clientes activos / Movimientos</CardDescription>
+            <CardTitle className="text-2xl">
+              {customersCount} / {movementsCount}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex gap-4">
+            <Link href="/clientes" className="text-xs font-medium">
+              Clientes →
+            </Link>
             <Link href="/inventario" className="text-xs font-medium">
-              Ir a inventario →
+              Inventario →
             </Link>
           </CardContent>
         </Card>
