@@ -4,7 +4,7 @@ import {
   sanitizeRedirectPath,
 } from '@/modules/auth/domain/session.rules'
 
-const PUBLIC_PATHS = ['/login']
+const PUBLIC_PATHS = ['/login', '/api/health']
 
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_PATHS.includes(pathname)) return true

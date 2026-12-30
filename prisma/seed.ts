@@ -173,7 +173,6 @@ async function seedSequences() {
 
 async function seedAdminUser() {
   const username = (process.env.ADMIN_USERNAME || 'admin').trim()
-  const password = process.env.ADMIN_PASSWORD || 'AdminDte2026!'
 
   const existing = await prisma.usuario.findUnique({
     where: { username },
@@ -186,6 +185,13 @@ async function seedAdminUser() {
       })
     }
     return
+  }
+
+  const password = process.env.ADMIN_PASSWORD?.trim()
+  if (!password || password.length < 8) {
+    throw new Error(
+      'ADMIN_PASSWORD debe estar definida explícitamente (mínimo 8 caracteres) en el entorno o en .env antes de crear el usuario administrador inicial.'
+    )
   }
 
   const passwordHash = await hashPassword(password)

@@ -2,12 +2,18 @@ import { Pool } from 'pg'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '@/generated/prisma/client'
 
+const parsedPoolMax = Number.parseInt(process.env.DB_POOL_MAX ?? '', 10)
+const poolMax =
+  Number.isFinite(parsedPoolMax) && parsedPoolMax >= 1 && parsedPoolMax <= 20
+    ? parsedPoolMax
+    : 5
+
 // Pool de conexión PostgreSQL (usado por PrismaPg y por scripts locales)
 export const dbPool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  max: 20,
+  max: poolMax,
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 2000,
+  connectionTimeoutMillis: 10000,
 })
 
 // Prisma Client singleton (requiere driver adapter en Prisma 7)

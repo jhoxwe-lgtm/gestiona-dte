@@ -108,7 +108,7 @@ export default async function HomePage() {
             </span>
           </CardHeader>
           <CardContent className="text-xs font-mono text-[var(--text-muted)]">
-            127.0.0.1:5433 · gestiona_dte
+            PostgreSQL · Modo simulación (mock)
           </CardContent>
         </Card>
 

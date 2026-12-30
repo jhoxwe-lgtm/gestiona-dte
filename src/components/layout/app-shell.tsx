@@ -169,7 +169,7 @@ export function AppShell({
             <span>Simulación tributaria</span>
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-            Solo localhost (127.0.0.1) · Sin conexión SII ni validez legal.
+            Modo simulación (mock) · Sin conexión SII ni validez legal.
           </p>
         </div>
       </div>

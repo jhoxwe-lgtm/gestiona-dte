@@ -1,0 +1,34 @@
+# Dependencies & build outputs
+node_modules
+.next
+dist
+coverage
+tsconfig.tsbuildinfo
+
+# Git & IDE
+.git
+.gitignore
+.vscode
+.idea
+
+# Environment & secrets (never bake into image)
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+
+# Local storage & test artifacts
+storage
+test-results
+playwright-report
+tests
+docs
+docker
+docker-compose.yml
+
+# Logs
+*.log
+npm-debug.log*
