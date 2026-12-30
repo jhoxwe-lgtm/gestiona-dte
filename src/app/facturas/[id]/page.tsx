@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { PdfActions } from './pdf-actions'
 import { ReconcileButton } from './reconcile-button'
 
 export const dynamic = 'force-dynamic'
@@ -62,6 +63,9 @@ export default async function FacturaDetailPage({
           </Badge>
           {factura.estado === 'PENDIENTE' && (
             <ReconcileButton facturaId={factura.id} />
+          )}
+          {factura.estado === 'EMITIDA' && (
+            <PdfActions facturaId={factura.id} hasPdf={Boolean(factura.pdfPath)} />
           )}
         </div>
       </div>

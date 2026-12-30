@@ -37,7 +37,7 @@ Thumbs.db
 *.sqlite3
 
 # Storage
-storage/
+/storage/
 
 # Generated code
 src/generated/

@@ -46,7 +46,7 @@ export default async function FacturasPage() {
         <CardHeader>
           <CardTitle>Documentos registrados</CardTitle>
           <CardDescription>
-            Las facturas emitidas son inmutables. Generación de PDF disponible en Fase 5.
+            Las facturas emitidas son inmutables y permiten generar, previsualizar y descargar su PDF simulado.
           </CardDescription>
         </CardHeader>
         <CardContent>

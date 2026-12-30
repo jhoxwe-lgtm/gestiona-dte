@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { ok, toActionFailure, type ActionResult } from '@/lib/result'
+import { PdfService } from '@/modules/documentos/application/pdf.service'
 import { BillingService } from '@/modules/facturacion/application/billing.service'
 import type {
   EmitDirectInvoiceInput,
@@ -18,6 +19,13 @@ export async function emitFromSaleAction(input: EmitFromSaleInput): Promise<
 > {
   try {
     const res = await BillingService.emitInvoiceFromSale(input)
+    if (res.factura.estado === 'EMITIDA' && !res.factura.pdfPath) {
+      try {
+        await PdfService.generateAndStore(res.factura.id)
+      } catch (pdfErr) {
+        console.error('Fallo generando PDF post-emisión (no revierte factura):', pdfErr)
+      }
+    }
     revalidatePath('/facturacion')
     revalidatePath('/facturas')
     revalidatePath('/ventas')
@@ -45,6 +53,13 @@ export async function emitDirectInvoiceAction(
 > {
   try {
     const res = await BillingService.emitDirectInvoice(input)
+    if (res.factura.estado === 'EMITIDA' && !res.factura.pdfPath) {
+      try {
+        await PdfService.generateAndStore(res.factura.id)
+      } catch (pdfErr) {
+        console.error('Fallo generando PDF post-emisión directa (no revierte factura):', pdfErr)
+      }
+    }
     revalidatePath('/facturacion')
     revalidatePath('/facturas')
     revalidatePath('/ventas')
@@ -57,6 +72,19 @@ export async function emitDirectInvoiceAction(
       folioSimulado: res.factura.folioSimulado,
       deduplicated: res.deduplicated,
     })
+  } catch (err) {
+    return toActionFailure(err)
+  }
+}
+
+export async function generateInvoicePdfAction(
+  facturaId: string
+): Promise<ActionResult<{ fileName: string; pdfPath: string }>> {
+  try {
+    const res = await PdfService.generateAndStore(facturaId)
+    revalidatePath('/facturas')
+    revalidatePath(`/facturas/${facturaId}`)
+    return ok({ fileName: res.fileName, pdfPath: res.pdfPath })
   } catch (err) {
     return toActionFailure(err)
   }
