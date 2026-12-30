@@ -1,17 +1,12 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { AlertCircle, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import { createProductAction, updateProductAction } from './actions'
 
 export interface ProductItem {
@@ -27,11 +22,18 @@ export interface ProductItem {
 }
 
 interface ProductFormProps {
+  open: boolean
   editingProduct: ProductItem | null
+  onClose: () => void
   onDone: () => void
 }
 
-export function ProductForm({ editingProduct, onDone }: ProductFormProps) {
+export function ProductForm({
+  open,
+  editingProduct,
+  onClose,
+  onDone,
+}: ProductFormProps) {
   const isEditing = editingProduct !== null
   const [nombre, setNombre] = useState(editingProduct?.nombre ?? '')
   const [sku, setSku] = useState(editingProduct?.sku ?? '')
@@ -95,164 +97,171 @@ export function ProductForm({ editingProduct, onDone }: ProductFormProps) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          {isEditing ? 'Editar producto' : 'Nuevo producto'}
-        </CardTitle>
-        <CardDescription>
-          {isEditing
-            ? 'El stock actual no se edita desde aquí; utiliza el módulo de Inventario.'
-            : 'El precio debe ser entero en CLP con IVA incluido.'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {errorMsg && (
-            <div
-              role="alert"
-              className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
-            >
-              {errorMsg}
-            </div>
-          )}
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={isEditing ? 'Editar producto' : 'Nuevo producto'}
+      description={
+        isEditing
+          ? 'El stock actual no se edita desde aquí; utiliza el módulo de Inventario.'
+          : 'El precio debe ingresarse como entero en CLP con IVA incluido.'
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {errorMsg && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-[var(--accent-coral-border)] bg-[var(--accent-coral-soft)] px-3.5 py-2.5 text-sm text-[var(--accent-coral)]"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="prod-nombre">Nombre *</Label>
-              <Input
-                id="prod-nombre"
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
-                required
-                maxLength={200}
-                placeholder="Ej. Jugo de naranja"
-              />
-              {fieldErrors.nombre?.[0] && (
-                <p className="text-xs text-red-600">{fieldErrors.nombre[0]}</p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="prod-sku">SKU (opcional)</Label>
-              <Input
-                id="prod-sku"
-                value={sku}
-                onChange={(e) => setSku(e.target.value)}
-                maxLength={50}
-                placeholder="Ej. PROD-003"
-              />
-              {fieldErrors.sku?.[0] && (
-                <p className="text-xs text-red-600">{fieldErrors.sku[0]}</p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="prod-precio">Precio venta CLP (IVA incl.) *</Label>
-              <Input
-                id="prod-precio"
-                type="number"
-                min={0}
-                max={2000000000}
-                step={1}
-                value={precioVenta}
-                onChange={(e) => setPrecioVenta(e.target.value)}
-                required
-              />
-              {fieldErrors.precioVenta?.[0] && (
-                <p className="text-xs text-red-600">
-                  {fieldErrors.precioVenta[0]}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="prod-iva">Tipo de IVA *</Label>
-              <Select
-                id="prod-iva"
-                value={tipoIva}
-                onChange={(e) =>
-                  setTipoIva(e.target.value as 'AFECTO' | 'EXENTO')
-                }
-              >
-                <option value="AFECTO">AFECTO (19% IVA)</option>
-                <option value="EXENTO">EXENTO</option>
-              </Select>
-              {fieldErrors.tipoIva?.[0] && (
-                <p className="text-xs text-red-600">{fieldErrors.tipoIva[0]}</p>
-              )}
-            </div>
-
-            {!isEditing && (
-              <div className="space-y-1.5">
-                <Label htmlFor="prod-stock-inicial">Stock inicial</Label>
-                <Input
-                  id="prod-stock-inicial"
-                  type="number"
-                  min={0}
-                  step={1}
-                  value={stockInicial}
-                  onChange={(e) => setStockInicial(e.target.value)}
-                />
-                <p className="text-xs text-slate-500">
-                  Si es mayor a 0, genera un movimiento ENTRADA automático.
-                </p>
-                {fieldErrors.stockInicial?.[0] && (
-                  <p className="text-xs text-red-600">
-                    {fieldErrors.stockInicial[0]}
-                  </p>
-                )}
-              </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="prod-nombre">Nombre *</Label>
+            <Input
+              id="prod-nombre"
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              required
+              maxLength={200}
+              placeholder="Ej. Jugo de naranja"
+            />
+            {fieldErrors.nombre?.[0] && (
+              <p className="text-xs text-[var(--accent-coral)]">
+                {fieldErrors.nombre[0]}
+              </p>
             )}
-
-            <div className="space-y-1.5">
-              <Label htmlFor="prod-stock-min">Stock mínimo</Label>
-              <Input
-                id="prod-stock-min"
-                type="number"
-                min={0}
-                step={1}
-                value={stockMinimo}
-                onChange={(e) => setStockMinimo(e.target.value)}
-              />
-              {fieldErrors.stockMinimo?.[0] && (
-                <p className="text-xs text-red-600">
-                  {fieldErrors.stockMinimo[0]}
-                </p>
-              )}
-            </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="prod-desc">Descripción (opcional)</Label>
+            <Label htmlFor="prod-sku">SKU (opcional)</Label>
             <Input
-              id="prod-desc"
-              value={descripcion}
-              onChange={(e) => setDescripcion(e.target.value)}
-              maxLength={1000}
-              placeholder="Descripción breve del producto"
+              id="prod-sku"
+              value={sku}
+              onChange={(e) => setSku(e.target.value)}
+              maxLength={50}
+              placeholder="Ej. PROD-003"
             />
+            {fieldErrors.sku?.[0] && (
+              <p className="text-xs text-[var(--accent-coral)]">
+                {fieldErrors.sku[0]}
+              </p>
+            )}
           </div>
 
-          <div className="flex items-center gap-2 pt-2">
-            <Button type="submit" disabled={isPending}>
+          <div className="space-y-1.5">
+            <Label htmlFor="prod-precio">Precio venta CLP (IVA incl.) *</Label>
+            <Input
+              id="prod-precio"
+              type="number"
+              min={0}
+              max={2000000000}
+              step={1}
+              value={precioVenta}
+              onChange={(e) => setPrecioVenta(e.target.value)}
+              required
+            />
+            {fieldErrors.precioVenta?.[0] && (
+              <p className="text-xs text-[var(--accent-coral)]">
+                {fieldErrors.precioVenta[0]}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="prod-iva">Tipo de IVA *</Label>
+            <Select
+              id="prod-iva"
+              value={tipoIva}
+              onChange={(e) =>
+                setTipoIva(e.target.value as 'AFECTO' | 'EXENTO')
+              }
+            >
+              <option value="AFECTO">AFECTO (19% IVA)</option>
+              <option value="EXENTO">EXENTO</option>
+            </Select>
+            {fieldErrors.tipoIva?.[0] && (
+              <p className="text-xs text-[var(--accent-coral)]">
+                {fieldErrors.tipoIva[0]}
+              </p>
+            )}
+          </div>
+
+          {!isEditing && (
+            <div className="space-y-1.5">
+              <Label htmlFor="prod-stock-inicial">Stock inicial</Label>
+              <Input
+                id="prod-stock-inicial"
+                type="number"
+                min={0}
+                step={1}
+                value={stockInicial}
+                onChange={(e) => setStockInicial(e.target.value)}
+              />
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Si es mayor a 0, genera un movimiento ENTRADA automático.
+              </p>
+              {fieldErrors.stockInicial?.[0] && (
+                <p className="text-xs text-[var(--accent-coral)]">
+                  {fieldErrors.stockInicial[0]}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <Label htmlFor="prod-stock-min">Stock mínimo</Label>
+            <Input
+              id="prod-stock-min"
+              type="number"
+              min={0}
+              step={1}
+              value={stockMinimo}
+              onChange={(e) => setStockMinimo(e.target.value)}
+            />
+            {fieldErrors.stockMinimo?.[0] && (
+              <p className="text-xs text-[var(--accent-coral)]">
+                {fieldErrors.stockMinimo[0]}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="prod-desc">Descripción (opcional)</Label>
+          <Input
+            id="prod-desc"
+            value={descripcion}
+            onChange={(e) => setDescripcion(e.target.value)}
+            maxLength={1000}
+            placeholder="Descripción breve del producto"
+          />
+        </div>
+
+        <div className="flex items-center justify-end gap-2.5 border-t border-[var(--border-subtle)] pt-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={isPending}
+          >
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={isPending}>
+            <Check className="h-4 w-4" aria-hidden="true" />
+            <span>
               {isPending
                 ? 'Guardando...'
                 : isEditing
                   ? 'Guardar cambios'
                   : 'Crear producto'}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onDone}
-              disabled={isPending}
-            >
-              Cancelar
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+            </span>
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   )
 }

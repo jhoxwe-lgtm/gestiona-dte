@@ -129,4 +129,20 @@ test.describe('Flujo completo MVP GestionaDTE (E2E)', () => {
       page.getByText('El RUT ingresado no es válido (módulo 11).')
     ).toBeVisible()
   })
+
+  test('4. Tema oscuro por defecto y persistencia de cambio de tema en localStorage', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+
+    await page.getByRole('button', { name: 'Activar tema claro' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+
+    await page.getByRole('button', { name: 'Activar tema oscuro' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  })
 })

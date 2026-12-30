@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ArrowLeft, Receipt } from 'lucide-react'
 import { formatClp } from '@/lib/money'
 import { SalesService } from '@/modules/ventas/application/sales.service'
 import { Badge } from '@/components/ui/badge'
@@ -35,15 +36,23 @@ export default async function SaleDetailPage({ params }: SaleDetailPageProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <Link href="/ventas" className="text-xs font-medium">
-            ← Volver a Ventas
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1">
+          <Link
+            href="/ventas"
+            className="inline-flex items-center gap-1.5 text-xs font-medium"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Volver a Ventas</span>
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight mt-1">
-            Venta {sale.numeroInterno}
+          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2.5 pt-1">
+            <Receipt
+              className="h-5 w-5 text-[var(--accent-primary)]"
+              aria-hidden="true"
+            />
+            <span>Venta {sale.numeroInterno}</span>
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-[var(--text-secondary)]">
             {new Date(sale.fecha).toLocaleString('es-CL', {
               timeZone: 'America/Santiago',
             })}{' '}
@@ -90,27 +99,33 @@ export default async function SaleDetailPage({ params }: SaleDetailPageProps) {
             <TableBody>
               {sale.detalles.map((d) => (
                 <TableRow key={d.id}>
-                  <TableCell className="font-mono text-xs">
+                  <TableCell className="font-mono text-xs text-[var(--text-muted)]">
                     {d.sku ?? '—'}
                   </TableCell>
                   <TableCell className="font-medium">
                     {d.nombreProducto}
                   </TableCell>
-                  <TableCell>{d.cantidad}</TableCell>
-                  <TableCell>{formatClp(d.precioUnitario)}</TableCell>
+                  <TableCell className="tabular-nums">{d.cantidad}</TableCell>
+                  <TableCell className="tabular-nums">
+                    {formatClp(d.precioUnitario)}
+                  </TableCell>
                   <TableCell>
                     <Badge
-                      variant={
-                        d.tipoIva === 'AFECTO' ? 'secondary' : 'default'
-                      }
+                      variant={d.tipoIva === 'AFECTO' ? 'secondary' : 'neon'}
                     >
                       {d.tipoIva}
                     </Badge>
                   </TableCell>
-                  <TableCell>{formatClp(d.neto)}</TableCell>
-                  <TableCell>{formatClp(d.iva)}</TableCell>
-                  <TableCell>{formatClp(d.exento)}</TableCell>
-                  <TableCell className="font-semibold">
+                  <TableCell className="tabular-nums text-[var(--text-secondary)]">
+                    {formatClp(d.neto)}
+                  </TableCell>
+                  <TableCell className="tabular-nums text-[var(--text-secondary)]">
+                    {formatClp(d.iva)}
+                  </TableCell>
+                  <TableCell className="tabular-nums text-[var(--text-secondary)]">
+                    {formatClp(d.exento)}
+                  </TableCell>
+                  <TableCell className="font-semibold tabular-nums">
                     {formatClp(d.total)}
                   </TableCell>
                 </TableRow>
@@ -118,22 +133,24 @@ export default async function SaleDetailPage({ params }: SaleDetailPageProps) {
             </TableBody>
           </Table>
 
-          <div className="mt-4 border-t border-slate-200 pt-4 max-w-xs ml-auto space-y-1 text-sm">
-            <div className="flex justify-between text-slate-600">
+          <div className="mt-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-4 max-w-xs ml-auto space-y-1.5 text-sm tabular-nums">
+            <div className="flex justify-between text-[var(--text-secondary)]">
               <span>Neto</span>
               <span>{formatClp(sale.neto)}</span>
             </div>
-            <div className="flex justify-between text-slate-600">
+            <div className="flex justify-between text-[var(--text-secondary)]">
               <span>IVA</span>
               <span>{formatClp(sale.iva)}</span>
             </div>
-            <div className="flex justify-between text-slate-600">
+            <div className="flex justify-between text-[var(--text-secondary)]">
               <span>Exento</span>
               <span>{formatClp(sale.exento)}</span>
             </div>
-            <div className="flex justify-between font-bold text-base pt-1 border-t border-slate-100">
+            <div className="flex justify-between font-bold text-base pt-2 border-t border-[var(--border-subtle)]">
               <span>Total</span>
-              <span>{formatClp(sale.total)}</span>
+              <span className="text-[var(--accent-primary)]">
+                {formatClp(sale.total)}
+              </span>
             </div>
           </div>
         </CardContent>

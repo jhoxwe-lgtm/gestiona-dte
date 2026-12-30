@@ -2,16 +2,19 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import {
+  AlertCircle,
+  Check,
+  Pencil,
+  Power,
+  Search,
+  Users,
+} from 'lucide-react'
 import { formatRutDisplay } from '@/lib/rut'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
+import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -151,153 +154,166 @@ export function CustomersManager({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">Clientes</h1>
-          <p className="text-sm text-slate-500">
-            Registro de receptores con validación y normalización de RUT (módulo 11).
+          <p className="text-sm text-[var(--text-secondary)]">
+            Directorio de receptores con validación y normalización de RUT (módulo 11).
           </p>
         </div>
-        <Button onClick={openNew}>+ Nuevo cliente</Button>
+        <Button onClick={openNew}>
+          <span>+ Nuevo cliente</span>
+        </Button>
       </div>
 
-      {showForm && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{editing ? 'Editar cliente' : 'Nuevo cliente'}</CardTitle>
-            <CardDescription>
-              El RUT se normaliza sin puntos y se valida el dígito verificador localmente.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {errorMsg && (
-                <div
-                  role="alert"
-                  className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
-                >
-                  {errorMsg}
-                </div>
+      <Dialog
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        title={editing ? 'Editar cliente' : 'Nuevo cliente'}
+        description="El RUT se normaliza sin puntos y se valida localmente el dígito verificador."
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {errorMsg && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-[var(--accent-coral-border)] bg-[var(--accent-coral-soft)] px-3.5 py-2.5 text-sm text-[var(--accent-coral)]"
+            >
+              <AlertCircle
+                className="h-4 w-4 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="cli-rut">RUT *</Label>
+              <Input
+                id="cli-rut"
+                value={rut}
+                onChange={(e) => setRut(e.target.value)}
+                placeholder="Ej. 12.345.678-5"
+                required
+              />
+              {fieldErrors.rut?.[0] && (
+                <p className="text-xs text-[var(--accent-coral)]">
+                  {fieldErrors.rut[0]}
+                </p>
               )}
+            </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="cli-rut">RUT *</Label>
-                  <Input
-                    id="cli-rut"
-                    value={rut}
-                    onChange={(e) => setRut(e.target.value)}
-                    placeholder="Ej. 12.345.678-5"
-                    required
-                  />
-                  {fieldErrors.rut?.[0] && (
-                    <p className="text-xs text-red-600">{fieldErrors.rut[0]}</p>
-                  )}
-                </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cli-razon">Razón social *</Label>
+              <Input
+                id="cli-razon"
+                value={razonSocial}
+                onChange={(e) => setRazonSocial(e.target.value)}
+                required
+              />
+            </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="cli-razon">Razón social *</Label>
-                  <Input
-                    id="cli-razon"
-                    value={razonSocial}
-                    onChange={(e) => setRazonSocial(e.target.value)}
-                    required
-                  />
-                </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cli-giro">Giro *</Label>
+              <Input
+                id="cli-giro"
+                value={giro}
+                onChange={(e) => setGiro(e.target.value)}
+                required
+              />
+            </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="cli-giro">Giro *</Label>
-                  <Input
-                    id="cli-giro"
-                    value={giro}
-                    onChange={(e) => setGiro(e.target.value)}
-                    required
-                  />
-                </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cli-comuna">Comuna *</Label>
+              <Input
+                id="cli-comuna"
+                value={comuna}
+                onChange={(e) => setComuna(e.target.value)}
+                required
+              />
+            </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="cli-comuna">Comuna *</Label>
-                  <Input
-                    id="cli-comuna"
-                    value={comuna}
-                    onChange={(e) => setComuna(e.target.value)}
-                    required
-                  />
-                </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="cli-dir">Dirección *</Label>
+              <Input
+                id="cli-dir"
+                value={direccion}
+                onChange={(e) => setDireccion(e.target.value)}
+                required
+              />
+            </div>
 
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="cli-dir">Dirección *</Label>
-                  <Input
-                    id="cli-dir"
-                    value={direccion}
-                    onChange={(e) => setDireccion(e.target.value)}
-                    required
-                  />
-                </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cli-correo">Correo (opcional)</Label>
+              <Input
+                id="cli-correo"
+                type="email"
+                value={correo}
+                onChange={(e) => setCorreo(e.target.value)}
+              />
+            </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="cli-correo">Correo (opcional)</Label>
-                  <Input
-                    id="cli-correo"
-                    type="email"
-                    value={correo}
-                    onChange={(e) => setCorreo(e.target.value)}
-                  />
-                </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cli-tel">Teléfono (opcional)</Label>
+              <Input
+                id="cli-tel"
+                value={telefono}
+                onChange={(e) => setTelefono(e.target.value)}
+              />
+            </div>
+          </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="cli-tel">Teléfono (opcional)</Label>
-                  <Input
-                    id="cli-tel"
-                    value={telefono}
-                    onChange={(e) => setTelefono(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="flex gap-2">
-                <Button type="submit" disabled={isPending}>
-                  {isPending
-                    ? 'Guardando...'
-                    : editing
-                      ? 'Guardar cambios'
-                      : 'Crear cliente'}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setShowForm(false)}
-                >
-                  Cancelar
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
+          <div className="flex items-center justify-end gap-2.5 border-t border-[var(--border-subtle)] pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowForm(false)}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={isPending}>
+              <Check className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {isPending
+                  ? 'Guardando...'
+                  : editing
+                    ? 'Guardar cambios'
+                    : 'Crear cliente'}
+              </span>
+            </Button>
+          </div>
+        </form>
+      </Dialog>
 
       <Card>
-        <CardContent className="pt-5 space-y-4">
+        <CardContent className="pt-5 space-y-5">
           <form
             onSubmit={(e) => {
               e.preventDefault()
               applyFilters(search, includeInactive)
             }}
-            className="flex flex-col md:flex-row gap-3 md:items-center"
+            className="flex flex-col md:flex-row gap-3 md:items-center justify-between"
           >
-            <div className="flex-1 flex gap-2">
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar por RUT o razón social..."
-                aria-label="Buscar cliente"
-              />
+            <div className="flex-1 flex gap-2 max-w-xl">
+              <div className="relative flex-1">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  aria-hidden="true"
+                />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar por RUT o razón social..."
+                  aria-label="Buscar cliente"
+                  className="pl-9"
+                />
+              </div>
               <Button type="submit" variant="secondary">
                 Buscar
               </Button>
             </div>
-            <label className="flex items-center gap-2 text-sm cursor-pointer">
+            <label className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] cursor-pointer hover:border-[var(--border-strong)] transition-colors">
               <input
                 type="checkbox"
                 checked={includeInactive}
@@ -306,13 +322,19 @@ export function CustomersManager({
                   applyFilters(search, e.target.checked)
                 }}
               />
-              Mostrar inactivos
+              <span>Mostrar inactivos</span>
             </label>
           </form>
 
           {customers.length === 0 ? (
-            <div className="py-8 text-center text-sm text-slate-500">
-              No se encontraron clientes.
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] py-12 text-center">
+              <Users
+                className="h-8 w-8 text-[var(--text-muted)] mb-2"
+                aria-hidden="true"
+              />
+              <p className="text-sm text-[var(--text-secondary)]">
+                No se encontraron clientes.
+              </p>
             </div>
           ) : (
             <Table>
@@ -330,13 +352,15 @@ export function CustomersManager({
               <TableBody>
                 {customers.map((c) => (
                   <TableRow key={c.id} className={!c.activo ? 'opacity-60' : ''}>
-                    <TableCell className="font-mono text-xs whitespace-nowrap">
+                    <TableCell className="font-mono text-xs whitespace-nowrap text-[var(--accent-primary)]">
                       {formatRutDisplay(c.rut)}
                     </TableCell>
                     <TableCell className="font-medium">{c.razonSocial}</TableCell>
-                    <TableCell className="text-xs text-slate-600">{c.giro}</TableCell>
+                    <TableCell className="text-xs text-[var(--text-secondary)]">
+                      {c.giro}
+                    </TableCell>
                     <TableCell className="text-xs">{c.comuna}</TableCell>
-                    <TableCell className="text-xs text-slate-500">
+                    <TableCell className="text-xs text-[var(--text-muted)]">
                       {c.correo ?? '—'}
                     </TableCell>
                     <TableCell>
@@ -347,8 +371,13 @@ export function CustomersManager({
                       )}
                     </TableCell>
                     <TableCell className="text-right space-x-2 whitespace-nowrap">
-                      <Button size="sm" variant="outline" onClick={() => openEdit(c)}>
-                        Editar
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openEdit(c)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Editar</span>
                       </Button>
                       <Button
                         size="sm"
@@ -356,7 +385,8 @@ export function CustomersManager({
                         disabled={isPending}
                         onClick={() => handleToggle(c)}
                       >
-                        {c.activo ? 'Desactivar' : 'Activar'}
+                        <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{c.activo ? 'Desactivar' : 'Activar'}</span>
                       </Button>
                     </TableCell>
                   </TableRow>

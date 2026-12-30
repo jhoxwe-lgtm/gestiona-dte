@@ -2,6 +2,14 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import {
+  AlertCircle,
+  AlertTriangle,
+  Package,
+  Pencil,
+  Power,
+  Search,
+} from 'lucide-react'
 import { formatClp } from '@/lib/money'
 import { isLowStock } from '@/modules/productos/domain/product.rules'
 import { Badge } from '@/components/ui/badge'
@@ -75,12 +83,12 @@ export function ProductsManager({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">Productos</h1>
-          <p className="text-sm text-slate-500">
-            Catálogo de productos, precios CLP con IVA incluido y alertas de stock.
+          <p className="text-sm text-[var(--text-secondary)]">
+            Catálogo comercial, precios CLP con IVA incluido y umbrales de stock mínimo.
           </p>
         </div>
         <Button
@@ -89,51 +97,62 @@ export function ProductsManager({
             setShowForm(true)
           }}
         >
-          + Nuevo producto
+          <span>+ Nuevo producto</span>
         </Button>
       </div>
 
-      {showForm && (
-        <ProductForm
-          key={editingProduct?.id ?? 'new'}
-          editingProduct={editingProduct}
-          onDone={() => {
-            setShowForm(false)
-            setEditingProduct(null)
-            router.refresh()
-          }}
-        />
-      )}
+      <ProductForm
+        key={editingProduct?.id ?? (showForm ? 'new-open' : 'new-closed')}
+        open={showForm}
+        editingProduct={editingProduct}
+        onClose={() => {
+          setShowForm(false)
+          setEditingProduct(null)
+        }}
+        onDone={() => {
+          setShowForm(false)
+          setEditingProduct(null)
+          router.refresh()
+        }}
+      />
 
       {actionError && (
         <div
           role="alert"
-          className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+          className="flex items-center gap-2 rounded-lg border border-[var(--accent-coral-border)] bg-[var(--accent-coral-soft)] px-4 py-3 text-sm text-[var(--accent-coral)]"
         >
-          {actionError}
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{actionError}</span>
         </div>
       )}
 
       <Card>
-        <CardContent className="pt-5 space-y-4">
+        <CardContent className="pt-5 space-y-5">
           <form
             onSubmit={handleSearchSubmit}
-            className="flex flex-col md:flex-row gap-3 md:items-center"
+            className="flex flex-col lg:flex-row gap-3 lg:items-center justify-between"
           >
-            <div className="flex-1 flex gap-2">
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar por nombre o SKU..."
-                aria-label="Buscar por nombre o SKU"
-              />
+            <div className="flex-1 flex gap-2 max-w-xl">
+              <div className="relative flex-1">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  aria-hidden="true"
+                />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar por nombre o SKU..."
+                  aria-label="Buscar por nombre o SKU"
+                  className="pl-9"
+                />
+              </div>
               <Button type="submit" variant="secondary">
                 Buscar
               </Button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 text-sm">
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[var(--text-secondary)]">
+              <label className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-3 py-1.5 cursor-pointer hover:border-[var(--border-strong)] transition-colors">
                 <input
                   type="checkbox"
                   checked={onlyLowStock}
@@ -143,10 +162,10 @@ export function ProductsManager({
                     applyFilters(search, checked, includeInactive)
                   }}
                 />
-                Solo stock bajo
+                <span>Solo stock bajo</span>
               </label>
 
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-3 py-1.5 cursor-pointer hover:border-[var(--border-strong)] transition-colors">
                 <input
                   type="checkbox"
                   checked={includeInactive}
@@ -156,14 +175,20 @@ export function ProductsManager({
                     applyFilters(search, onlyLowStock, checked)
                   }}
                 />
-                Mostrar inactivos
+                <span>Mostrar inactivos</span>
               </label>
             </div>
           </form>
 
           {products.length === 0 ? (
-            <div className="py-10 text-center text-sm text-slate-500">
-              No se encontraron productos con los filtros actuales.
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] py-12 text-center">
+              <Package
+                className="h-8 w-8 text-[var(--text-muted)] mb-2"
+                aria-hidden="true"
+              />
+              <p className="text-sm text-[var(--text-secondary)]">
+                No se encontraron productos con los filtros actuales.
+              </p>
             </div>
           ) : (
             <Table>
@@ -188,18 +213,20 @@ export function ProductsManager({
                       key={product.id}
                       className={!product.activo ? 'opacity-60' : ''}
                     >
-                      <TableCell className="font-mono text-xs">
+                      <TableCell className="font-mono text-xs text-[var(--text-secondary)]">
                         {product.sku ?? '—'}
                       </TableCell>
                       <TableCell>
-                        <div className="font-medium">{product.nombre}</div>
+                        <div className="font-medium text-[var(--text-primary)]">
+                          {product.nombre}
+                        </div>
                         {product.descripcion && (
-                          <div className="text-xs text-slate-500">
+                          <div className="text-xs text-[var(--text-muted)] mt-0.5">
                             {product.descripcion}
                           </div>
                         )}
                       </TableCell>
-                      <TableCell className="font-medium">
+                      <TableCell className="font-semibold tabular-nums">
                         {formatClp(product.precioVenta)}
                       </TableCell>
                       <TableCell>
@@ -207,21 +234,29 @@ export function ProductsManager({
                           variant={
                             product.tipoIva === 'AFECTO'
                               ? 'secondary'
-                              : 'default'
+                              : 'neon'
                           }
                         >
                           {product.tipoIva}
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold tabular-nums">
                             {product.stockActual}
                           </span>
-                          <span className="text-xs text-slate-400">
+                          <span className="text-xs text-[var(--text-muted)]">
                             (mín. {product.stockMinimo})
                           </span>
-                          {low && <Badge variant="warning">Stock bajo</Badge>}
+                          {low && (
+                            <Badge variant="warning">
+                              <AlertTriangle
+                                className="h-3 w-3"
+                                aria-hidden="true"
+                              />
+                              <span>Stock bajo</span>
+                            </Badge>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell>
@@ -240,7 +275,8 @@ export function ProductsManager({
                             setShowForm(true)
                           }}
                         >
-                          Editar
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Editar</span>
                         </Button>
                         <Button
                           size="sm"
@@ -248,7 +284,10 @@ export function ProductsManager({
                           disabled={isPending}
                           onClick={() => handleToggleStatus(product)}
                         >
-                          {product.activo ? 'Desactivar' : 'Activar'}
+                          <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>
+                            {product.activo ? 'Desactivar' : 'Activar'}
+                          </span>
                         </Button>
                       </TableCell>
                     </TableRow>

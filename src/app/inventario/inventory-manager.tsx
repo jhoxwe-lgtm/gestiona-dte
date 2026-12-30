@@ -2,6 +2,14 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowDownToLine,
+  CheckCircle2,
+  History,
+  Warehouse,
+} from 'lucide-react'
 import { isLowStock } from '@/modules/productos/domain/product.rules'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -108,21 +116,22 @@ export function InventoryManager({
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Inventario</h1>
-        <p className="text-sm text-slate-500">
-          Registro de entradas de stock y consulta de movimientos auditables.
+        <p className="text-sm text-[var(--text-secondary)]">
+          Registro transaccional de entradas de stock y trazabilidad completa de movimientos.
         </p>
       </div>
 
       {lowStockProducts.length > 0 && (
-        <Card className="border-amber-300 bg-amber-50/50">
-          <CardHeader>
-            <CardTitle className="text-amber-900">
-              Alertas de stock bajo ({lowStockProducts.length})
+        <Card className="border-[var(--status-warning-border)] bg-[var(--status-warning-soft)]">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-[var(--status-warning-text)]">
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Alertas de stock bajo ({lowStockProducts.length})</span>
             </CardTitle>
-            <CardDescription className="text-amber-800">
-              Productos activos con stock actual igual o inferior al mínimo.
+            <CardDescription className="text-[var(--text-secondary)]">
+              Productos activos cuyo stock actual es igual o inferior al umbral mínimo.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
@@ -138,14 +147,20 @@ export function InventoryManager({
 
       <Card>
         <CardHeader>
-          <CardTitle>Registrar entrada de stock (ENTRADA)</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <ArrowDownToLine
+              className="h-4 w-4 text-[var(--accent-primary)]"
+              aria-hidden="true"
+            />
+            <span>Registrar entrada de stock (ENTRADA)</span>
+          </CardTitle>
           <CardDescription>
-            Actualiza el stock actual y registra el movimiento en una sola transacción.
+            Incrementa el stock disponible y crea el movimiento auditable en una sola transacción.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {products.length === 0 ? (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[var(--text-secondary)]">
               No hay productos activos. Crea un producto primero en el módulo de Productos.
             </p>
           ) : (
@@ -153,17 +168,19 @@ export function InventoryManager({
               {errorMsg && (
                 <div
                   role="alert"
-                  className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+                  className="flex items-center gap-2 rounded-lg border border-[var(--accent-coral-border)] bg-[var(--accent-coral-soft)] px-3.5 py-2.5 text-sm text-[var(--accent-coral)]"
                 >
-                  {errorMsg}
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{errorMsg}</span>
                 </div>
               )}
               {successMsg && (
                 <div
                   role="status"
-                  className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
+                  className="flex items-center gap-2 rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-soft)] px-3.5 py-2.5 text-sm text-[var(--status-success-text)]"
                 >
-                  {successMsg}
+                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{successMsg}</span>
                 </div>
               )}
 
@@ -213,7 +230,8 @@ export function InventoryManager({
               </div>
 
               <Button type="submit" disabled={isPending}>
-                {isPending ? 'Registrando...' : 'Registrar entrada'}
+                <ArrowDownToLine className="h-4 w-4" aria-hidden="true" />
+                <span>{isPending ? 'Registrando...' : 'Registrar entrada'}</span>
               </Button>
             </form>
           )}
@@ -222,13 +240,19 @@ export function InventoryManager({
 
       <Card>
         <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <CardTitle>Historial de movimientos</CardTitle>
+          <div className="space-y-1">
+            <CardTitle className="flex items-center gap-2">
+              <History
+                className="h-4 w-4 text-[var(--accent-primary)]"
+                aria-hidden="true"
+              />
+              <span>Historial de movimientos</span>
+            </CardTitle>
             <CardDescription>
               Últimos movimientos registrados en inventario.
             </CardDescription>
           </div>
-          <div className="w-full sm:w-64">
+          <div className="w-full sm:w-72">
             <Select
               aria-label="Filtrar movimientos por producto"
               value={selectedProductId}
@@ -251,8 +275,14 @@ export function InventoryManager({
         </CardHeader>
         <CardContent>
           {movements.length === 0 ? (
-            <div className="py-8 text-center text-sm text-slate-500">
-              No hay movimientos registrados para este filtro.
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] py-10 text-center">
+              <Warehouse
+                className="h-8 w-8 text-[var(--text-muted)] mb-2"
+                aria-hidden="true"
+              />
+              <p className="text-sm text-[var(--text-secondary)]">
+                No hay movimientos registrados para este filtro.
+              </p>
             </div>
           ) : (
             <Table>
@@ -268,7 +298,7 @@ export function InventoryManager({
               <TableBody>
                 {movements.map((mov) => (
                   <TableRow key={mov.id}>
-                    <TableCell className="text-xs text-slate-500 whitespace-nowrap">
+                    <TableCell className="text-xs text-[var(--text-muted)] whitespace-nowrap tabular-nums">
                       {new Date(mov.createdAt).toLocaleString('es-CL', {
                         timeZone: 'America/Santiago',
                       })}
@@ -276,7 +306,7 @@ export function InventoryManager({
                     <TableCell>
                       <span className="font-medium">{mov.producto.nombre}</span>
                       {mov.producto.sku && (
-                        <span className="ml-2 font-mono text-xs text-slate-400">
+                        <span className="ml-2 font-mono text-xs text-[var(--text-muted)]">
                           {mov.producto.sku}
                         </span>
                       )}
@@ -292,11 +322,17 @@ export function InventoryManager({
                         {mov.tipoMovimiento}
                       </Badge>
                     </TableCell>
-                    <TableCell className="font-medium">
+                    <TableCell
+                      className={`font-semibold tabular-nums ${
+                        mov.tipoMovimiento === 'ENTRADA'
+                          ? 'text-[var(--status-success-text)]'
+                          : 'text-[var(--accent-coral)]'
+                      }`}
+                    >
                       {mov.tipoMovimiento === 'ENTRADA' ? '+' : '-'}
                       {mov.cantidad}
                     </TableCell>
-                    <TableCell className="text-sm text-slate-700">
+                    <TableCell className="text-sm text-[var(--text-secondary)]">
                       {mov.motivo}
                     </TableCell>
                   </TableRow>

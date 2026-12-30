@@ -1,11 +1,24 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import {
+  Activity,
+  ArrowLeft,
+  Building2,
+  FileText,
+  UserSquare2,
+} from 'lucide-react'
 import { formatClp } from '@/lib/money'
 import { formatRutDisplay } from '@/lib/rut'
 import { SequenceService } from '@/lib/sequence.service'
 import { BillingService } from '@/modules/facturacion/application/billing.service'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import {
   Table,
   TableBody,
@@ -36,20 +49,33 @@ export default async function FacturaDetailPage({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link href="/facturas" className="text-xs font-medium">
-            ← Volver a Facturas
+        <div className="space-y-1">
+          <Link
+            href="/facturas"
+            className="inline-flex items-center gap-1.5 text-xs font-medium"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Volver a Facturas</span>
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight mt-1">
-            {SequenceService.formatFolioSimulado(factura.folioSimulado)}
+          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2.5 pt-1">
+            <FileText
+              className="h-5 w-5 text-[var(--accent-primary)]"
+              aria-hidden="true"
+            />
+            <span className="font-mono">
+              {SequenceService.formatFolioSimulado(factura.folioSimulado)}
+            </span>
           </h1>
-          <p className="text-sm text-slate-500">
-            {factura.tipoDocumento} · Proveedor: {factura.proveedor} · ID operación:{' '}
-            <span className="font-mono text-xs">{factura.id}</span>
+          <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+            {factura.tipoDocumento} · Proveedor: {factura.proveedor} · ID
+            operación:{' '}
+            <span className="font-mono text-xs text-[var(--text-muted)]">
+              {factura.id}
+            </span>
           </p>
         </div>
 
-        <div className="flex flex-col items-end gap-2">
+        <div className="flex flex-col items-end gap-2.5">
           <Badge
             variant={
               factura.estado === 'EMITIDA'
@@ -65,40 +91,73 @@ export default async function FacturaDetailPage({
             <ReconcileButton facturaId={factura.id} />
           )}
           {factura.estado === 'EMITIDA' && (
-            <PdfActions facturaId={factura.id} hasPdf={Boolean(factura.pdfPath)} />
+            <PdfActions
+              facturaId={factura.id}
+              hasPdf={Boolean(factura.pdfPath)}
+            />
           )}
         </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
-          <CardHeader>
-            <CardTitle>Emisor (fotografía)</CardTitle>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <Building2
+                className="h-4 w-4 text-[var(--accent-primary)]"
+                aria-hidden="true"
+              />
+              <span>Emisor (fotografía)</span>
+            </CardTitle>
           </CardHeader>
           <CardContent className="text-sm space-y-1">
-            <p className="font-medium">{factura.emisorRazonSocial}</p>
-            <p className="font-mono text-xs">{formatRutDisplay(factura.emisorRut)}</p>
-            <p>{factura.emisorGiro}</p>
-            <p>
+            <p className="font-semibold text-[var(--text-primary)]">
+              {factura.emisorRazonSocial}
+            </p>
+            <p className="font-mono text-xs text-[var(--accent-primary)]">
+              {formatRutDisplay(factura.emisorRut)}
+            </p>
+            <p className="text-[var(--text-secondary)]">{factura.emisorGiro}</p>
+            <p className="text-[var(--text-secondary)]">
               {factura.emisorDireccion}, {factura.emisorComuna}
             </p>
-            <p className="text-slate-500">{factura.emisorCorreo}</p>
+            <p className="text-xs text-[var(--text-muted)]">
+              {factura.emisorCorreo}
+            </p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Receptor (fotografía)</CardTitle>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <UserSquare2
+                className="h-4 w-4 text-[var(--accent-primary)]"
+                aria-hidden="true"
+              />
+              <span>Receptor (fotografía)</span>
+            </CardTitle>
           </CardHeader>
           <CardContent className="text-sm space-y-1">
-            <p className="font-medium">{factura.razonSocial}</p>
-            <p className="font-mono text-xs">{formatRutDisplay(factura.rutReceptor)}</p>
-            <p>{factura.giro}</p>
-            <p>
+            <p className="font-semibold text-[var(--text-primary)]">
+              {factura.razonSocial}
+            </p>
+            <p className="font-mono text-xs text-[var(--accent-primary)]">
+              {formatRutDisplay(factura.rutReceptor)}
+            </p>
+            <p className="text-[var(--text-secondary)]">{factura.giro}</p>
+            <p className="text-[var(--text-secondary)]">
               {factura.direccion}, {factura.comuna}
             </p>
-            {factura.correo && <p className="text-slate-500">{factura.correo}</p>}
-            {factura.telefono && <p className="text-slate-500">{factura.telefono}</p>}
+            {factura.correo && (
+              <p className="text-xs text-[var(--text-muted)]">
+                {factura.correo}
+              </p>
+            )}
+            {factura.telefono && (
+              <p className="text-xs text-[var(--text-muted)]">
+                {factura.telefono}
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -125,33 +184,49 @@ export default async function FacturaDetailPage({
             <TableBody>
               {factura.detalles.map((d) => (
                 <TableRow key={d.id}>
-                  <TableCell className="font-mono text-xs">{d.sku ?? '—'}</TableCell>
-                  <TableCell className="font-medium">{d.nombreProducto}</TableCell>
-                  <TableCell>{d.cantidad}</TableCell>
-                  <TableCell>{formatClp(d.precioUnitario)}</TableCell>
-                  <TableCell>{d.tipoIva}</TableCell>
-                  <TableCell className="font-semibold">{formatClp(d.total)}</TableCell>
+                  <TableCell className="font-mono text-xs text-[var(--text-muted)]">
+                    {d.sku ?? '—'}
+                  </TableCell>
+                  <TableCell className="font-medium">
+                    {d.nombreProducto}
+                  </TableCell>
+                  <TableCell className="tabular-nums">{d.cantidad}</TableCell>
+                  <TableCell className="tabular-nums">
+                    {formatClp(d.precioUnitario)}
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={d.tipoIva === 'AFECTO' ? 'secondary' : 'neon'}
+                    >
+                      {d.tipoIva}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="font-semibold tabular-nums">
+                    {formatClp(d.total)}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
 
-          <div className="mt-4 border-t border-slate-200 pt-4 max-w-xs ml-auto space-y-1 text-sm">
-            <div className="flex justify-between">
+          <div className="mt-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-4 max-w-xs ml-auto space-y-1.5 text-sm tabular-nums">
+            <div className="flex justify-between text-[var(--text-secondary)]">
               <span>Neto</span>
               <span>{formatClp(factura.neto)}</span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between text-[var(--text-secondary)]">
               <span>IVA</span>
               <span>{formatClp(factura.iva)}</span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between text-[var(--text-secondary)]">
               <span>Exento</span>
               <span>{formatClp(factura.exento)}</span>
             </div>
-            <div className="flex justify-between font-bold text-base border-t border-slate-100 pt-1">
+            <div className="flex justify-between font-bold text-base border-t border-[var(--border-subtle)] pt-2">
               <span>Total</span>
-              <span>{formatClp(factura.total)}</span>
+              <span className="text-[var(--accent-primary)]">
+                {formatClp(factura.total)}
+              </span>
             </div>
           </div>
         </CardContent>
@@ -159,7 +234,13 @@ export default async function FacturaDetailPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Eventos de facturación</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <Activity
+              className="h-4 w-4 text-[var(--accent-primary)]"
+              aria-hidden="true"
+            />
+            <span>Eventos de facturación</span>
+          </CardTitle>
           <CardDescription>Registro histórico append-only.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -175,16 +256,20 @@ export default async function FacturaDetailPage({
             <TableBody>
               {factura.eventos.map((ev) => (
                 <TableRow key={ev.id}>
-                  <TableCell className="text-xs text-slate-500 whitespace-nowrap">
+                  <TableCell className="text-xs text-[var(--text-muted)] whitespace-nowrap tabular-nums">
                     {new Date(ev.createdAt).toLocaleString('es-CL', {
                       timeZone: 'America/Santiago',
                     })}
                   </TableCell>
-                  <TableCell className="font-mono text-xs">{ev.tipo}</TableCell>
-                  <TableCell className="text-xs">
+                  <TableCell className="font-mono text-xs text-[var(--accent-primary)]">
+                    {ev.tipo}
+                  </TableCell>
+                  <TableCell className="text-xs text-[var(--text-secondary)]">
                     {ev.estadoAnterior ?? '—'} → {ev.estadoNuevo ?? '—'}
                   </TableCell>
-                  <TableCell className="text-xs">{ev.mensaje ?? '—'}</TableCell>
+                  <TableCell className="text-xs text-[var(--text-secondary)]">
+                    {ev.mensaje ?? '—'}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

@@ -6,7 +6,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   ({ className = '', children, ...props }, ref) => (
     <select
       ref={ref}
-      className={`flex h-9 w-full rounded-md border border-slate-300 bg-white px-3 py-1 text-sm text-slate-900 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`flex h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-1.5 text-sm text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:border-[var(--border-focus)] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary-soft)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer ${className}`}
       {...props}
     >
       {children}

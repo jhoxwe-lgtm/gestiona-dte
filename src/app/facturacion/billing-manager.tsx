@@ -3,6 +3,17 @@
 import Link from 'next/link'
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import {
+  AlertCircle,
+  CheckCircle2,
+  FilePlus2,
+  Plus,
+  Receipt,
+  Search,
+  ShoppingCart,
+  Trash2,
+  UserCheck,
+} from 'lucide-react'
 import { formatClp } from '@/lib/money'
 import {
   calculateLineAmounts,
@@ -189,57 +200,73 @@ export function BillingManager({ sales, products }: BillingManagerProps) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          Facturación simulada
-        </h1>
-        <p className="text-sm text-slate-500">
-          Emite facturas simuladas desde una venta existente o mediante facturación directa.
-        </p>
-      </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">
+            Facturación simulada
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Emite facturas simuladas desde una venta confirmada o mediante facturación directa.
+          </p>
+        </div>
 
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          variant={mode === 'sale' ? 'default' : 'outline'}
-          onClick={() => {
-            setMode('sale')
-            setIdempotencyKey(crypto.randomUUID())
-          }}
-        >
-          Desde venta existente
-        </Button>
-        <Button
-          type="button"
-          variant={mode === 'direct' ? 'default' : 'outline'}
-          onClick={() => {
-            setMode('direct')
-            setIdempotencyKey(crypto.randomUUID())
-          }}
-        >
-          Facturación directa
-        </Button>
+        <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 self-start">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('sale')
+              setIdempotencyKey(crypto.randomUUID())
+            }}
+            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+              mode === 'sale'
+                ? 'bg-[var(--accent-primary)] text-white [box-shadow:var(--accent-primary-glow)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Desde venta existente</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('direct')
+              setIdempotencyKey(crypto.randomUUID())
+            }}
+            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+              mode === 'direct'
+                ? 'bg-[var(--accent-primary)] text-white [box-shadow:var(--accent-primary-glow)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Facturación directa</span>
+          </button>
+        </div>
       </div>
 
       {errorMsg && (
         <div
           role="alert"
-          className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+          className="flex items-center gap-2 rounded-lg border border-[var(--accent-coral-border)] bg-[var(--accent-coral-soft)] px-4 py-3 text-sm text-[var(--accent-coral)]"
         >
-          {errorMsg}
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{errorMsg}</span>
         </div>
       )}
 
       {successInfo && (
         <div
           role="status"
-          className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 flex flex-wrap items-center justify-between gap-2"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--status-success-border)] bg-[var(--status-success-soft)] px-4 py-3.5 text-sm text-[var(--status-success-text)]"
         >
-          <span>
-            Factura registrada en estado <strong>{successInfo.estado}</strong>
-            {successInfo.folioSimulado
-              ? ` · Folio simulado: MOCK-${String(successInfo.folioSimulado).padStart(5, '0')}`
-              : ''}
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              Factura registrada en estado <strong>{successInfo.estado}</strong>
+              {successInfo.folioSimulado
+                ? ` · Folio simulado: MOCK-${String(successInfo.folioSimulado).padStart(5, '0')}`
+                : ''}
+            </span>
           </span>
           <Link href={`/facturas/${successInfo.id}`} className="font-semibold">
             Ver factura →
@@ -250,8 +277,15 @@ export function BillingManager({ sales, products }: BillingManagerProps) {
       <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-6">
           <CardHeader>
-            <CardTitle>
-              {mode === 'sale' ? '1. Seleccionar venta' : '1. Productos a facturar'}
+            <CardTitle className="flex items-center gap-2">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent-primary-soft)] text-xs font-bold text-[var(--accent-primary)]">
+                1
+              </span>
+              <span>
+                {mode === 'sale'
+                  ? 'Seleccionar venta'
+                  : 'Productos a facturar'}
+              </span>
             </CardTitle>
             <CardDescription>
               {mode === 'sale'
@@ -262,10 +296,13 @@ export function BillingManager({ sales, products }: BillingManagerProps) {
           <CardContent className="space-y-4">
             {mode === 'sale' ? (
               sales.length === 0 ? (
-                <p className="text-sm text-slate-500">
+                <div className="rounded-xl border border-dashed border-[var(--border-subtle)] p-6 text-center text-sm text-[var(--text-secondary)]">
                   No hay ventas confirmadas sin facturar. Crea una en{' '}
-                  <Link href="/ventas">Ventas</Link> o usa Facturación directa.
-                </p>
+                  <Link href="/ventas" className="font-medium">
+                    Ventas
+                  </Link>{' '}
+                  o usa Facturación directa.
+                </div>
               ) : (
                 <>
                   <div className="space-y-1.5">
@@ -289,22 +326,24 @@ export function BillingManager({ sales, products }: BillingManagerProps) {
                   </div>
 
                   {selectedSale && (
-                    <div className="rounded-md bg-slate-50 border border-slate-200 p-3 text-sm space-y-1">
-                      <div className="flex justify-between">
+                    <div className="rounded-xl bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] p-4 text-sm space-y-1.5 tabular-nums">
+                      <div className="flex justify-between text-[var(--text-secondary)]">
                         <span>Neto</span>
                         <span>{formatClp(selectedSale.neto)}</span>
                       </div>
-                      <div className="flex justify-between">
+                      <div className="flex justify-between text-[var(--text-secondary)]">
                         <span>IVA</span>
                         <span>{formatClp(selectedSale.iva)}</span>
                       </div>
-                      <div className="flex justify-between">
+                      <div className="flex justify-between text-[var(--text-secondary)]">
                         <span>Exento</span>
                         <span>{formatClp(selectedSale.exento)}</span>
                       </div>
-                      <div className="flex justify-between font-bold border-t border-slate-200 pt-1">
+                      <div className="flex justify-between font-bold text-base border-t border-[var(--border-subtle)] pt-2 mt-1">
                         <span>Total</span>
-                        <span>{formatClp(selectedSale.total)}</span>
+                        <span className="text-[var(--accent-primary)]">
+                          {formatClp(selectedSale.total)}
+                        </span>
                       </div>
                     </div>
                   )}
@@ -312,58 +351,65 @@ export function BillingManager({ sales, products }: BillingManagerProps) {
               )
             ) : (
               <div className="space-y-3">
-                <div className="space-y-2 max-h-52 overflow-y-auto">
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                   {products.map((p) => (
                     <div
                       key={p.id}
-                      className="flex items-center justify-between rounded-md border border-slate-200 p-2 text-sm"
+                      className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-3 text-sm hover:border-[var(--border-strong)] transition-colors"
                     >
                       <div>
-                        <span className="font-medium">{p.nombre}</span>
-                        <span className="ml-2 text-xs text-slate-500">
+                        <span className="font-medium text-[var(--text-primary)]">
+                          {p.nombre}
+                        </span>
+                        <span className="ml-2 text-xs text-[var(--text-secondary)] tabular-nums">
                           {formatClp(p.precioVenta)} · Stock: {p.stockActual}
                         </span>
                       </div>
                       <Button
                         type="button"
                         size="sm"
-                        variant="outline"
+                        variant="secondary"
                         disabled={p.stockActual < 1}
                         onClick={() => addDirectProduct(p)}
                       >
-                        Agregar
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Agregar</span>
                       </Button>
                     </div>
                   ))}
                 </div>
 
                 {cart.length > 0 && (
-                  <div className="rounded-md bg-slate-50 border border-slate-200 p-3 space-y-2 text-sm">
+                  <div className="rounded-xl bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] p-3.5 space-y-2 text-sm">
                     {cart.map((i) => (
                       <div
                         key={i.product.id}
                         className="flex items-center justify-between"
                       >
-                        <span>
+                        <span className="font-medium">
                           {i.cantidad}× {i.product.nombre}
                         </span>
                         <Button
                           type="button"
                           size="sm"
                           variant="ghost"
+                          className="h-7 px-2 text-xs text-[var(--accent-coral)] hover:text-[var(--accent-coral)]"
                           onClick={() =>
                             setCart((prev) =>
                               prev.filter((x) => x.product.id !== i.product.id)
                             )
                           }
                         >
-                          Quitar
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Quitar</span>
                         </Button>
                       </div>
                     ))}
-                    <div className="border-t border-slate-200 pt-2 flex justify-between font-bold">
+                    <div className="border-t border-[var(--border-subtle)] pt-2 flex justify-between font-bold tabular-nums">
                       <span>Total</span>
-                      <span>{formatClp(directTotals.total)}</span>
+                      <span className="text-[var(--accent-primary)]">
+                        {formatClp(directTotals.total)}
+                      </span>
                     </div>
                   </div>
                 )}
@@ -374,12 +420,17 @@ export function BillingManager({ sales, products }: BillingManagerProps) {
 
         <Card className="lg:col-span-6">
           <CardHeader>
-            <CardTitle>2. Datos del receptor</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent-primary-soft)] text-xs font-bold text-[var(--accent-primary)]">
+                2
+              </span>
+              <span>Datos del receptor</span>
+            </CardTitle>
             <CardDescription>
               Busca un cliente existente por RUT o ingresa los datos manualmente.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-3.5">
             <div className="flex gap-2 items-end">
               <div className="flex-1 space-y-1.5">
                 <Label htmlFor="rec-rut">RUT *</Label>
@@ -400,13 +451,19 @@ export function BillingManager({ sales, products }: BillingManagerProps) {
                 disabled={isPending}
                 onClick={handleLookupRut}
               >
-                Buscar RUT
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Buscar RUT</span>
               </Button>
             </div>
             {lookupMsg && (
-              <p className="text-xs text-slate-600 flex items-center gap-2">
-                {clienteId && <Badge variant="success">Cliente vinculado</Badge>}
-                {lookupMsg}
+              <p className="text-xs text-[var(--text-secondary)] flex items-center gap-2">
+                {clienteId && (
+                  <Badge variant="success">
+                    <UserCheck className="h-3 w-3" aria-hidden="true" />
+                    <span>Cliente vinculado</span>
+                  </Badge>
+                )}
+                <span>{lookupMsg}</span>
               </p>
             )}
 
@@ -468,6 +525,7 @@ export function BillingManager({ sales, products }: BillingManagerProps) {
 
             <Button
               type="submit"
+              size="lg"
               className="w-full mt-2"
               disabled={
                 isPending ||
@@ -475,7 +533,12 @@ export function BillingManager({ sales, products }: BillingManagerProps) {
                 (mode === 'direct' && cart.length === 0)
               }
             >
-              {isPending ? 'Emitiendo factura simulada...' : 'Emitir factura simulada'}
+              <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {isPending
+                  ? 'Emitiendo factura simulada...'
+                  : 'Emitir factura simulada'}
+              </span>
             </Button>
           </CardContent>
         </Card>

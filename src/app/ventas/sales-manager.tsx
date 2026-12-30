@@ -3,6 +3,18 @@
 import Link from 'next/link'
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Minus,
+  Package,
+  Plus,
+  Receipt,
+  Search,
+  ShoppingCart,
+  Trash2,
+} from 'lucide-react'
 import { formatClp } from '@/lib/money'
 import {
   calculateLineAmounts,
@@ -197,82 +209,105 @@ export function SalesManager({ products, sales }: SalesManagerProps) {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Zona de ventas</h1>
-        <p className="text-sm text-slate-500">
-          Arma el carrito, verifica neto/IVA/total y confirma para descontar stock en una transacción atómica.
+        <p className="text-sm text-[var(--text-secondary)]">
+          Arma el carrito, revisa el desglose tributario y confirma para descontar stock en una transacción atómica.
         </p>
       </div>
 
       {errorMsg && (
         <div
           role="alert"
-          className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+          className="flex items-center gap-2 rounded-lg border border-[var(--accent-coral-border)] bg-[var(--accent-coral-soft)] px-4 py-3 text-sm text-[var(--accent-coral)]"
         >
-          {errorMsg}
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{errorMsg}</span>
         </div>
       )}
 
       {successMsg && (
         <div
           role="status"
-          className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
+          className="flex items-center gap-2 rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-soft)] px-4 py-3 text-sm text-[var(--status-success-text)]"
         >
-          {successMsg}
+          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{successMsg}</span>
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Catálogo de productos activos */}
-        <Card className="lg:col-span-6">
-          <CardHeader>
-            <CardTitle>Productos disponibles</CardTitle>
-            <CardDescription>
-              El stock se descuenta únicamente al confirmar la venta.
-            </CardDescription>
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar producto por nombre o SKU..."
-              aria-label="Buscar producto para vender"
-              className="mt-2"
-            />
+        <Card className="lg:col-span-7">
+          <CardHeader className="space-y-3">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Package
+                  className="h-4 w-4 text-[var(--accent-primary)]"
+                  aria-hidden="true"
+                />
+                <span>Productos disponibles</span>
+              </CardTitle>
+              <CardDescription className="mt-1">
+                El stock se descuenta únicamente al confirmar la venta.
+              </CardDescription>
+            </div>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                aria-hidden="true"
+              />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar producto por nombre o SKU..."
+                aria-label="Buscar producto para vender"
+                className="pl-9"
+              />
+            </div>
           </CardHeader>
-          <CardContent className="space-y-2 max-h-[420px] overflow-y-auto">
+          <CardContent className="space-y-2.5 max-h-[440px] overflow-y-auto">
             {filteredProducts.length === 0 ? (
-              <p className="text-sm text-slate-500 py-6 text-center">
+              <p className="text-sm text-[var(--text-secondary)] py-8 text-center">
                 No hay productos activos que coincidan.
               </p>
             ) : (
               filteredProducts.map((p) => (
                 <div
                   key={p.id}
-                  className="flex items-center justify-between gap-3 rounded-md border border-slate-200 p-3"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-3.5 hover:border-[var(--border-strong)] transition-colors"
                 >
                   <div className="min-w-0">
-                    <div className="font-medium truncate">{p.nombre}</div>
-                    <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2 mt-0.5">
-                      {p.sku && <span className="font-mono">{p.sku}</span>}
-                      <span className="font-medium text-slate-700">
+                    <div className="font-medium text-[var(--text-primary)] truncate">
+                      {p.nombre}
+                    </div>
+                    <div className="text-xs text-[var(--text-secondary)] flex flex-wrap items-center gap-2 mt-1">
+                      {p.sku && (
+                        <span className="font-mono text-[var(--text-muted)]">
+                          {p.sku}
+                        </span>
+                      )}
+                      <span className="font-semibold text-[var(--accent-primary)] tabular-nums">
                         {formatClp(p.precioVenta)}
                       </span>
                       <Badge
                         variant={
-                          p.tipoIva === 'AFECTO' ? 'secondary' : 'default'
+                          p.tipoIva === 'AFECTO' ? 'secondary' : 'neon'
                         }
                       >
                         {p.tipoIva}
                       </Badge>
-                      <span>Stock: {p.stockActual}</span>
+                      <span className="tabular-nums">Stock: {p.stockActual}</span>
                     </div>
                   </div>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     disabled={p.stockActual < 1 || isPending}
                     onClick={() => addToCart(p)}
                   >
-                    {p.stockActual < 1 ? 'Sin stock' : 'Agregar'}
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{p.stockActual < 1 ? 'Sin stock' : 'Agregar'}</span>
                   </Button>
                 </div>
               ))
@@ -281,116 +316,150 @@ export function SalesManager({ products, sales }: SalesManagerProps) {
         </Card>
 
         {/* Carrito */}
-        <Card className="lg:col-span-6">
+        <Card className="lg:col-span-5 flex flex-col">
           <CardHeader>
-            <CardTitle>Carrito de venta</CardTitle>
+            <CardTitle className="flex items-center justify-between">
+              <span className="flex items-center gap-2">
+                <ShoppingCart
+                  className="h-4 w-4 text-[var(--accent-primary)]"
+                  aria-hidden="true"
+                />
+                <span>Carrito de venta</span>
+              </span>
+              {cartLines.length > 0 && (
+                <Badge variant="neon">{cartLines.length} ítems</Badge>
+              )}
+            </CardTitle>
             <CardDescription>
               Precios unitarios con IVA incluido; el servidor recalcula y valida todo al confirmar.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 flex-1 flex flex-col justify-between">
             {cartLines.length === 0 ? (
-              <div className="py-8 text-center text-sm text-slate-500 border border-dashed border-slate-200 rounded-md">
-                El carrito está vacío. Agrega productos desde el catálogo.
+              <div className="flex flex-col items-center justify-center py-12 text-center text-sm text-[var(--text-secondary)] border border-dashed border-[var(--border-subtle)] rounded-xl">
+                <ShoppingCart
+                  className="h-8 w-8 text-[var(--text-muted)] mb-2"
+                  aria-hidden="true"
+                />
+                <span>El carrito está vacío. Agrega productos desde el catálogo.</span>
               </div>
             ) : (
               <>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {cartLines.map((line) => (
                     <div
                       key={line.product.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-md border border-slate-200 p-3"
+                      className="flex flex-col gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-3"
                     >
-                      <div>
-                        <div className="font-medium">{line.product.nombre}</div>
-                        <div className="text-xs text-slate-500">
-                          {formatClp(line.product.precioVenta)} c/u ·{' '}
-                          {line.product.tipoIva} · Subtotal:{' '}
-                          <span className="font-semibold text-slate-800">
-                            {formatClp(line.total)}
-                          </span>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-medium text-[var(--text-primary)]">
+                            {line.product.nombre}
+                          </div>
+                          <div className="text-xs text-[var(--text-secondary)] mt-0.5 tabular-nums">
+                            {formatClp(line.product.precioVenta)} c/u ·{' '}
+                            {line.product.tipoIva}
+                          </div>
                         </div>
+                        <span className="font-semibold text-sm text-[var(--text-primary)] tabular-nums">
+                          {formatClp(line.total)}
+                        </span>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={isPending}
-                          onClick={() =>
-                            updateQuantity(line.product.id, line.cantidad - 1)
-                          }
-                          aria-label={`Disminuir ${line.product.nombre}`}
-                        >
-                          -
-                        </Button>
-                        <Input
-                          type="number"
-                          min={1}
-                          max={line.product.stockActual}
-                          value={line.cantidad}
-                          onChange={(e) =>
-                            updateQuantity(
-                              line.product.id,
-                              Number.parseInt(e.target.value, 10) || 0
-                            )
-                          }
-                          className="w-16 text-center"
-                          aria-label={`Cantidad ${line.product.nombre}`}
-                        />
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={
-                            isPending ||
-                            line.cantidad >= line.product.stockActual
-                          }
-                          onClick={() =>
-                            updateQuantity(line.product.id, line.cantidad + 1)
-                          }
-                          aria-label={`Aumentar ${line.product.nombre}`}
-                        >
-                          +
-                        </Button>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isPending}
+                            onClick={() =>
+                              updateQuantity(line.product.id, line.cantidad - 1)
+                            }
+                            aria-label={`Disminuir ${line.product.nombre}`}
+                            className="h-7 w-7 px-0"
+                          >
+                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Button>
+                          <Input
+                            type="number"
+                            min={1}
+                            max={line.product.stockActual}
+                            value={line.cantidad}
+                            onChange={(e) =>
+                              updateQuantity(
+                                line.product.id,
+                                Number.parseInt(e.target.value, 10) || 0
+                              )
+                            }
+                            className="h-7 w-14 text-center px-1 tabular-nums"
+                            aria-label={`Cantidad ${line.product.nombre}`}
+                          />
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={
+                              isPending ||
+                              line.cantidad >= line.product.stockActual
+                            }
+                            onClick={() =>
+                              updateQuantity(line.product.id, line.cantidad + 1)
+                            }
+                            aria-label={`Aumentar ${line.product.nombre}`}
+                            className="h-7 w-7 px-0"
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Button>
+                        </div>
+
                         <Button
                           size="sm"
                           variant="ghost"
                           disabled={isPending}
                           onClick={() => removeFromCart(line.product.id)}
+                          className="h-7 px-2 text-xs text-[var(--accent-coral)] hover:text-[var(--accent-coral)]"
                         >
-                          Quitar
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Quitar</span>
                         </Button>
                       </div>
                     </div>
                   ))}
                 </div>
 
-                <div className="border-t border-slate-200 pt-3 space-y-1 text-sm">
-                  <div className="flex justify-between text-slate-600">
-                    <span>Neto</span>
-                    <span>{formatClp(totals.neto)}</span>
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-3.5 space-y-1.5 text-sm tabular-nums">
+                    <div className="flex justify-between text-[var(--text-secondary)]">
+                      <span>Neto</span>
+                      <span>{formatClp(totals.neto)}</span>
+                    </div>
+                    <div className="flex justify-between text-[var(--text-secondary)]">
+                      <span>IVA (19%)</span>
+                      <span>{formatClp(totals.iva)}</span>
+                    </div>
+                    <div className="flex justify-between text-[var(--text-secondary)]">
+                      <span>Exento</span>
+                      <span>{formatClp(totals.exento)}</span>
+                    </div>
+                    <div className="flex justify-between text-base font-bold pt-2 mt-1 border-t border-[var(--border-subtle)]">
+                      <span>Total</span>
+                      <span className="text-[var(--accent-primary)]">
+                        {formatClp(totals.total)}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-slate-600">
-                    <span>IVA (19%)</span>
-                    <span>{formatClp(totals.iva)}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-600">
-                    <span>Exento</span>
-                    <span>{formatClp(totals.exento)}</span>
-                  </div>
-                  <div className="flex justify-between text-base font-bold pt-1 border-t border-slate-100">
-                    <span>Total</span>
-                    <span>{formatClp(totals.total)}</span>
-                  </div>
-                </div>
 
-                <Button
-                  className="w-full"
-                  disabled={cart.length === 0 || isPending}
-                  onClick={handleConfirmSale}
-                >
-                  {isPending ? 'Confirmando venta...' : 'Confirmar venta'}
-                </Button>
+                  <Button
+                    className="w-full"
+                    size="lg"
+                    disabled={cart.length === 0 || isPending}
+                    onClick={handleConfirmSale}
+                  >
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    <span>
+                      {isPending ? 'Confirmando venta...' : 'Confirmar venta'}
+                    </span>
+                  </Button>
+                </div>
               </>
             )}
           </CardContent>
@@ -400,14 +469,20 @@ export function SalesManager({ products, sales }: SalesManagerProps) {
       {/* Historial de ventas */}
       <Card>
         <CardHeader>
-          <CardTitle>Historial de ventas</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <Receipt
+              className="h-4 w-4 text-[var(--accent-primary)]"
+              aria-hidden="true"
+            />
+            <span>Historial de ventas</span>
+          </CardTitle>
           <CardDescription>
             Las ventas confirmadas conservan su fotografía histórica y no pueden editarse ni eliminarse.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {sales.length === 0 ? (
-            <div className="py-8 text-center text-sm text-slate-500">
+            <div className="py-10 text-center text-sm text-[var(--text-secondary)]">
               Aún no hay ventas confirmadas.
             </div>
           ) : (
@@ -427,10 +502,10 @@ export function SalesManager({ products, sales }: SalesManagerProps) {
               <TableBody>
                 {sales.map((sale) => (
                   <TableRow key={sale.id}>
-                    <TableCell className="font-mono font-medium">
+                    <TableCell className="font-mono font-semibold text-[var(--text-primary)]">
                       {sale.numeroInterno}
                     </TableCell>
-                    <TableCell className="text-xs text-slate-500 whitespace-nowrap">
+                    <TableCell className="text-xs text-[var(--text-muted)] whitespace-nowrap tabular-nums">
                       {new Date(sale.fecha).toLocaleString('es-CL', {
                         timeZone: 'America/Santiago',
                       })}
@@ -451,17 +526,22 @@ export function SalesManager({ products, sales }: SalesManagerProps) {
                         <Badge variant="warning">Sin facturar</Badge>
                       )}
                     </TableCell>
-                    <TableCell>{formatClp(sale.neto)}</TableCell>
-                    <TableCell>{formatClp(sale.iva)}</TableCell>
-                    <TableCell className="font-semibold">
+                    <TableCell className="tabular-nums text-[var(--text-secondary)]">
+                      {formatClp(sale.neto)}
+                    </TableCell>
+                    <TableCell className="tabular-nums text-[var(--text-secondary)]">
+                      {formatClp(sale.iva)}
+                    </TableCell>
+                    <TableCell className="font-semibold tabular-nums">
                       {formatClp(sale.total)}
                     </TableCell>
                     <TableCell className="text-right">
                       <Link
                         href={`/ventas/${sale.id}`}
-                        className="text-xs font-medium"
+                        className="inline-flex items-center gap-1 text-xs font-medium"
                       >
-                        Ver detalle →
+                        <span>Ver detalle</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
                     </TableCell>
                   </TableRow>

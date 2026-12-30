@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { RefreshCw } from 'lucide-react'
 import { reconcileInvoiceAction } from '@/app/facturacion/actions'
 import { Button } from '@/components/ui/button'
 
@@ -24,11 +25,19 @@ export function ReconcileButton({ facturaId }: { facturaId: string }) {
   }
 
   return (
-    <div className="space-y-2">
-      <Button onClick={handleReconcile} disabled={isPending} variant="outline">
-        {isPending ? 'Consultando estado...' : 'Reconciliar estado (getStatus)'}
+    <div className="space-y-2 text-right">
+      <Button onClick={handleReconcile} disabled={isPending} variant="secondary">
+        <RefreshCw
+          className={`h-3.5 w-3.5 ${isPending ? 'animate-spin' : ''}`}
+          aria-hidden="true"
+        />
+        <span>
+          {isPending
+            ? 'Consultando estado...'
+            : 'Reconciliar estado (getStatus)'}
+        </span>
       </Button>
-      {msg && <p className="text-xs text-slate-600">{msg}</p>}
+      {msg && <p className="text-xs text-[var(--text-secondary)]">{msg}</p>}
     </div>
   )
 }

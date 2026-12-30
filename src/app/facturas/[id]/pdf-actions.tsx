@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { Download, Eye, FileSpreadsheet, RefreshCw } from 'lucide-react'
 import { generateInvoicePdfAction } from '@/app/facturacion/actions'
 import { Button } from '@/components/ui/button'
 
@@ -35,16 +36,23 @@ export function PdfActions({ facturaId, hasPdf }: PdfActionsProps) {
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
-          variant={hasPdf ? 'outline' : 'default'}
+          variant={hasPdf ? 'secondary' : 'default'}
           size="sm"
           disabled={isPending}
           onClick={handleGenerate}
         >
-          {isPending
-            ? 'Generando PDF...'
-            : hasPdf
-              ? 'Regenerar PDF'
-              : 'Generar PDF'}
+          {hasPdf ? (
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          <span>
+            {isPending
+              ? 'Generando PDF...'
+              : hasPdf
+                ? 'Regenerar PDF'
+                : 'Generar PDF'}
+          </span>
         </Button>
 
         {hasPdf && (
@@ -53,22 +61,30 @@ export function PdfActions({ facturaId, hasPdf }: PdfActionsProps) {
               href={`/api/facturas/${facturaId}/pdf?download=0`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-8 items-center rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-900 hover:bg-slate-50 hover:no-underline"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
             >
-              Previsualizar / Imprimir
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Previsualizar / Imprimir</span>
             </a>
             <a
               href={`/api/facturas/${facturaId}/pdf?download=1`}
-              className="inline-flex h-8 items-center rounded-md bg-slate-900 px-3 text-xs font-medium text-white hover:bg-slate-800 hover:no-underline"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 text-xs font-medium text-white [box-shadow:var(--accent-primary-glow)] hover:bg-[var(--accent-primary-hover)] hover:text-white transition-colors"
             >
-              Descargar PDF
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Descargar PDF</span>
             </a>
           </>
         )}
       </div>
 
-      {errorMsg && <p className="text-xs text-red-600">{errorMsg}</p>}
-      {successMsg && <p className="text-xs text-emerald-700">{successMsg}</p>}
+      {errorMsg && (
+        <p className="text-xs text-[var(--accent-coral)]">{errorMsg}</p>
+      )}
+      {successMsg && (
+        <p className="text-xs text-[var(--status-success-text)]">
+          {successMsg}
+        </p>
+      )}
     </div>
   )
 }
