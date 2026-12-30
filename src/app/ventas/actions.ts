@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { requireSession } from '@/lib/auth'
 import { ok, toActionFailure, type ActionResult } from '@/lib/result'
 import { SalesService } from '@/modules/ventas/application/sales.service'
 import type { ConfirmSaleInput } from '@/modules/ventas/schemas/sales.schema'
@@ -14,6 +15,7 @@ export async function confirmSaleAction(input: ConfirmSaleInput): Promise<
   }>
 > {
   try {
+    await requireSession()
     const result = await SalesService.confirmSale(input)
     revalidatePath('/ventas')
     revalidatePath('/productos')

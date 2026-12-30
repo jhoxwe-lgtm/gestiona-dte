@@ -1,10 +1,21 @@
 import { expect, test } from '@playwright/test'
 
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin'
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'AdminDte2026!'
+
 const uniqueSuffix = Date.now().toString().slice(-6)
 const testSku = `E2E-${uniqueSuffix}`
 const testProductName = `Producto E2E ${uniqueSuffix}`
 
 test.describe('Flujo completo MVP GestionaDTE (E2E)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/login')
+    await page.locator('#login-username').fill(ADMIN_USERNAME)
+    await page.locator('#login-password').fill(ADMIN_PASSWORD)
+    await page.getByRole('button', { name: 'Iniciar sesión' }).click()
+    await expect(page).toHaveURL('/')
+  })
+
   test('1. Dashboard conectado + cabeceras de seguridad + banner de simulación', async ({
     page,
   }) => {
@@ -21,7 +32,6 @@ test.describe('Flujo completo MVP GestionaDTE (E2E)', () => {
 
   test('2. Flujo completo: Producto -> Inventario -> Venta -> Facturación Mock -> PDF -> Persistencia', async ({
     page,
-    request,
   }) => {
     // 2.1 Crear producto con stock bajo inicial (stock 2, mínimo 3)
     await page.goto('/productos')
@@ -92,7 +102,7 @@ test.describe('Flujo completo MVP GestionaDTE (E2E)', () => {
     const pdfHref = await downloadLink.getAttribute('href')
     expect(pdfHref).toMatch(/^\/api\/facturas\/.+\/pdf\?download=1$/)
 
-    const pdfResponse = await request.get(pdfHref!)
+    const pdfResponse = await page.request.get(pdfHref!)
     expect(pdfResponse.status()).toBe(200)
     expect(pdfResponse.headers()['content-type']).toBe('application/pdf')
     expect(pdfResponse.headers()['content-disposition']).toContain('attachment')

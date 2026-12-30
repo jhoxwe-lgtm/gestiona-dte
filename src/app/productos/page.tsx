@@ -1,3 +1,4 @@
+import { requirePageSession } from '@/lib/auth'
 import { ProductService } from '@/modules/productos/application/product.service'
 import { ProductsManager } from './products-manager'
 
@@ -12,6 +13,7 @@ interface ProductosPageProps {
 }
 
 export default async function ProductosPage({ searchParams }: ProductosPageProps) {
+  await requirePageSession()
   const params = await searchParams
   const search = params.q ?? ''
   const onlyLowStock = params.stockBajo === '1'

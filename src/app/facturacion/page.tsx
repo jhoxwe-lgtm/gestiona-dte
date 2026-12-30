@@ -1,3 +1,4 @@
+import { requirePageSession } from '@/lib/auth'
 import { BillingService } from '@/modules/facturacion/application/billing.service'
 import { ProductService } from '@/modules/productos/application/product.service'
 import { BillingManager } from './billing-manager'
@@ -5,6 +6,7 @@ import { BillingManager } from './billing-manager'
 export const dynamic = 'force-dynamic'
 
 export default async function FacturacionPage() {
+  await requirePageSession()
   const [sales, products] = await Promise.all([
     BillingService.listUninvoicedSales(),
     ProductService.listProducts({ includeInactive: false }),

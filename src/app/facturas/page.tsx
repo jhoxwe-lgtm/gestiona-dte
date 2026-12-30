@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ArrowRight, FilePlus2, FileText } from 'lucide-react'
+import { requirePageSession } from '@/lib/auth'
 import { formatClp } from '@/lib/money'
 import { formatRutDisplay } from '@/lib/rut'
 import { SequenceService } from '@/lib/sequence.service'
@@ -30,6 +31,7 @@ function estadoVariant(estado: string) {
 }
 
 export default async function FacturasPage() {
+  await requirePageSession()
   const invoices = await BillingService.listInvoices(50)
 
   return (

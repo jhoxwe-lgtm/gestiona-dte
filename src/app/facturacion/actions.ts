@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { requireSession } from '@/lib/auth'
 import { ok, toActionFailure, type ActionResult } from '@/lib/result'
 import { PdfService } from '@/modules/documentos/application/pdf.service'
 import { BillingService } from '@/modules/facturacion/application/billing.service'
@@ -18,6 +19,7 @@ export async function emitFromSaleAction(input: EmitFromSaleInput): Promise<
   }>
 > {
   try {
+    await requireSession()
     const res = await BillingService.emitInvoiceFromSale(input)
     if (res.factura.estado === 'EMITIDA' && !res.factura.pdfPath) {
       try {
@@ -52,6 +54,7 @@ export async function emitDirectInvoiceAction(
   }>
 > {
   try {
+    await requireSession()
     const res = await BillingService.emitDirectInvoice(input)
     if (res.factura.estado === 'EMITIDA' && !res.factura.pdfPath) {
       try {
@@ -81,6 +84,7 @@ export async function generateInvoicePdfAction(
   facturaId: string
 ): Promise<ActionResult<{ fileName: string; pdfPath: string }>> {
   try {
+    await requireSession()
     const res = await PdfService.generateAndStore(facturaId)
     revalidatePath('/facturas')
     revalidatePath(`/facturas/${facturaId}`)
@@ -100,6 +104,7 @@ export async function reconcileInvoiceAction(
   }>
 > {
   try {
+    await requireSession()
     const res = await BillingService.reconcileInvoice(facturaId)
     revalidatePath('/facturas')
     revalidatePath(`/facturas/${facturaId}`)

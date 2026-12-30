@@ -16,6 +16,8 @@ const EnvSchema = z.object({
   EMISOR_COMUNA: z.string().default('Santiago'),
   EMISOR_CORREO: z.string().default('demo@gestionadte.local'),
   MOCK_REJECT_RUTS: z.string().default(''),
+  ADMIN_USERNAME: z.string().min(3).max(60).default('admin'),
+  ADMIN_PASSWORD: z.string().min(8).max(128).default('AdminDte2026!'),
 })
 
 // Parse y validar variables de entorno

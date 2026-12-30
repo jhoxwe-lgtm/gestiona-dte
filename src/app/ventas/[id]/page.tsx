@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, Receipt } from 'lucide-react'
+import { requirePageSession } from '@/lib/auth'
 import { formatClp } from '@/lib/money'
 import { SalesService } from '@/modules/ventas/application/sales.service'
 import { Badge } from '@/components/ui/badge'
@@ -27,6 +28,7 @@ interface SaleDetailPageProps {
 }
 
 export default async function SaleDetailPage({ params }: SaleDetailPageProps) {
+  await requirePageSession()
   const { id } = await params
   const sale = await SalesService.getSaleById(id)
 

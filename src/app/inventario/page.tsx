@@ -1,3 +1,4 @@
+import { requirePageSession } from '@/lib/auth'
 import { InventoryService } from '@/modules/inventario/application/inventory.service'
 import { ProductService } from '@/modules/productos/application/product.service'
 import { InventoryManager } from './inventory-manager'
@@ -13,6 +14,7 @@ interface InventarioPageProps {
 export default async function InventarioPage({
   searchParams,
 }: InventarioPageProps) {
+  await requirePageSession()
   const params = await searchParams
   const selectedProductId = params.productoId ?? ''
 

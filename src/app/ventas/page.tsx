@@ -1,3 +1,4 @@
+import { requirePageSession } from '@/lib/auth'
 import { ProductService } from '@/modules/productos/application/product.service'
 import { SalesService } from '@/modules/ventas/application/sales.service'
 import { SalesManager } from './sales-manager'
@@ -5,6 +6,7 @@ import { SalesManager } from './sales-manager'
 export const dynamic = 'force-dynamic'
 
 export default async function VentasPage() {
+  await requirePageSession()
   const [products, sales] = await Promise.all([
     ProductService.listProducts({ includeInactive: false }),
     SalesService.listSales(50),

@@ -7,6 +7,7 @@ import {
   FileText,
   UserSquare2,
 } from 'lucide-react'
+import { requirePageSession } from '@/lib/auth'
 import { formatClp } from '@/lib/money'
 import { formatRutDisplay } from '@/lib/rut'
 import { SequenceService } from '@/lib/sequence.service'
@@ -39,6 +40,7 @@ interface FacturaDetailPageProps {
 export default async function FacturaDetailPage({
   params,
 }: FacturaDetailPageProps) {
+  await requirePageSession()
   const { id } = await params
   const factura = await BillingService.getInvoiceById(id)
 

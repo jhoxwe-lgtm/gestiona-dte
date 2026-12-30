@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { requireSession } from '@/lib/auth'
 import { AppError } from '@/lib/errors'
 import { DocumentService } from '@/modules/documentos/application/document.service'
 
@@ -13,6 +14,7 @@ export async function GET(
   const download = url.searchParams.get('download') === '1'
 
   try {
+    await requireSession()
     const { buffer, fileName } = await DocumentService.getInvoicePdf(id)
     const disposition = download ? 'attachment' : 'inline'
     const arrayBuffer = buffer.buffer.slice(
@@ -32,11 +34,13 @@ export async function GET(
   } catch (err) {
     if (err instanceof AppError) {
       const status =
-        err.code === 'FACTURA_NO_ENCONTRADA' || err.code === 'PDF_NO_DISPONIBLE'
-          ? 404
-          : err.code === 'FACTURA_ESTADO_INVALIDO'
-            ? 409
-            : 400
+        err.code === 'NO_AUTENTICADO'
+          ? 401
+          : err.code === 'FACTURA_NO_ENCONTRADA' || err.code === 'PDF_NO_DISPONIBLE'
+            ? 404
+            : err.code === 'FACTURA_ESTADO_INVALIDO'
+              ? 409
+              : 400
       return NextResponse.json(
         { error: { code: err.code, message: err.message } },
         { status }

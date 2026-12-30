@@ -187,6 +187,20 @@
   animation: gdte-backdrop-in 160ms ease-out both;
 }
 
+@keyframes gdte-cyber-scan {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.cyber-scanline {
+  animation: gdte-cyber-scan 3s ease-in-out infinite;
+}
+
 /* Custom Checkbox Accent */
 input[type='checkbox'] {
   accent-color: var(--accent-primary);

@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { requireSession } from '@/lib/auth'
 import { ok, toActionFailure, type ActionResult } from '@/lib/result'
 import { CustomerService } from '@/modules/clientes/application/customer.service'
 import type {
@@ -13,6 +14,7 @@ export async function createCustomerAction(
   input: CreateCustomerInput
 ): Promise<ActionResult<{ id: string }>> {
   try {
+    await requireSession()
     const created = await CustomerService.createCustomer(input)
     revalidatePath('/clientes')
     revalidatePath('/facturacion')
@@ -26,6 +28,7 @@ export async function updateCustomerAction(
   input: UpdateCustomerInput
 ): Promise<ActionResult<{ id: string }>> {
   try {
+    await requireSession()
     const updated = await CustomerService.updateCustomer(input)
     revalidatePath('/clientes')
     revalidatePath('/facturacion')
@@ -39,6 +42,7 @@ export async function toggleCustomerStatusAction(
   input: ToggleCustomerStatusInput
 ): Promise<ActionResult<{ id: string; activo: boolean }>> {
   try {
+    await requireSession()
     const updated = await CustomerService.setCustomerActive(input)
     revalidatePath('/clientes')
     revalidatePath('/facturacion')
@@ -62,6 +66,7 @@ export async function lookupCustomerByRutAction(rut: string): Promise<
   } | null>
 > {
   try {
+    await requireSession()
     const customer = await CustomerService.findByRut(rut)
     if (!customer) return ok(null)
     return ok({

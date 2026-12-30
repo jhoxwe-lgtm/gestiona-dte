@@ -10,6 +10,7 @@ import {
   Users,
   Warehouse,
 } from 'lucide-react'
+import { requirePageSession } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { isLowStock } from '@/modules/productos/domain/product.rules'
 import {
@@ -24,6 +25,7 @@ import { Badge } from '@/components/ui/badge'
 export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
+  await requirePageSession()
   let dbConnected = false
   let activeProductsCount = 0
   let lowStockCount = 0
