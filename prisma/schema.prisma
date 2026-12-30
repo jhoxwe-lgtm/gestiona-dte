@@ -51,6 +51,26 @@ enum TipoEventoFactura {
   PDF_ERROR
 }
 
+enum RolUsuario {
+  ADMIN
+  VENDEDOR
+}
+
+enum EstadoSesion {
+  ACTIVA
+  CERRADA
+  EXPIRADA
+  REVOCADA
+}
+
+enum TipoEventoAcceso {
+  LOGIN_EXITOSO
+  LOGIN_FALLIDO
+  CUENTA_BLOQUEADA
+  LOGOUT
+  SESION_REVOCADA
+}
+
 model Cliente {
   id              String    @id @default(uuid(7)) @db.Uuid
   rut             String    @unique @db.VarChar(12)
@@ -254,4 +274,61 @@ model FacturaEvento {
 
   @@index([facturaId, createdAt])
   @@map("factura_eventos")
+}
+
+model Usuario {
+  id                  String           @id @default(uuid(7)) @db.Uuid
+  username            String           @unique @db.VarChar(60)
+  nombre              String           @db.VarChar(120)
+  passwordHash        String           @map("password_hash") @db.VarChar(255)
+  rol                 RolUsuario       @default(VENDEDOR)
+  activo              Boolean          @default(true)
+  failedLoginAttempts Int              @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime?        @map("locked_until") @db.Timestamptz(3)
+  lastLoginAt         DateTime?        @map("last_login_at") @db.Timestamptz(3)
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sesiones            Sesion[]
+  registrosAcceso     RegistroAcceso[]
+
+  @@index([activo])
+  @@index([rol])
+  @@map("usuarios")
+}
+
+model Sesion {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  usuarioId      String       @map("usuario_id") @db.Uuid
+  tokenHash      String       @unique @map("token_hash") @db.Char(64)
+  estado         EstadoSesion @default(ACTIVA)
+  ipAddress      String?      @map("ip_address") @db.VarChar(64)
+  lastActivityAt DateTime     @default(now()) @map("last_activity_at") @db.Timestamptz(3)
+  expiresAt      DateTime     @map("expires_at") @db.Timestamptz(3)
+  closedAt       DateTime?    @map("closed_at") @db.Timestamptz(3)
+  revokedById    String?      @map("revoked_by_id") @db.Uuid
+  userAgent      String?      @map("user_agent") @db.VarChar(255)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  usuario        Usuario      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@index([expiresAt])
+  @@index([estado, expiresAt])
+  @@map("sesiones")
+}
+
+model RegistroAcceso {
+  id                String           @id @default(uuid(7)) @db.Uuid
+  usuarioId         String?          @map("usuario_id") @db.Uuid
+  usernameIntentado String           @map("username_intentado") @db.VarChar(60)
+  tipo              TipoEventoAcceso
+  ipAddress         String?          @map("ip_address") @db.VarChar(64)
+  userAgent         String?          @map("user_agent") @db.VarChar(255)
+  detalle           String?          @db.VarChar(255)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  usuario           Usuario?         @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([ipAddress, createdAt])
+  @@index([tipo, createdAt])
+  @@map("registros_acceso")
 }

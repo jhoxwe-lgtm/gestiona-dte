@@ -7,16 +7,21 @@ import {
   FilePlus2,
   FileText,
   LayoutDashboard,
+  LogOut,
   Menu,
   Package,
   ShieldAlert,
+  ShieldCheck,
   ShoppingCart,
+  UserCheck,
   Users,
   Warehouse,
   X,
   Zap,
   type LucideIcon,
 } from 'lucide-react'
+import { logoutAction } from '@/app/login/actions'
+import { InactivityGuard } from '@/components/auth/inactivity-guard'
 import { ThemeToggle } from './theme-toggle'
 
 interface NavItem {
@@ -38,11 +43,32 @@ const catalogNav: NavItem[] = [
   { href: '/clientes', label: 'Clientes', icon: Users },
 ]
 
-const allNavItems = [...operationNav, ...catalogNav]
+const adminNav: NavItem[] = [
+  { href: '/admin', label: 'Panel Admin', icon: ShieldCheck },
+]
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+const allNavItems = [...operationNav, ...catalogNav, ...adminNav]
+
+interface AppShellUser {
+  id: string
+  username: string
+  nombre: string
+  rol: 'ADMIN' | 'VENDEDOR'
+}
+
+export function AppShell({
+  children,
+  user,
+}: {
+  children: React.ReactNode
+  user: AppShellUser | null
+}) {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
+
+  if (pathname === '/login') {
+    return <>{children}</>
+  }
 
   function isActive(href: string) {
     if (href === '/') return pathname === '/'
@@ -132,6 +158,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           {renderNavGroup('Operación', operationNav)}
           {renderNavGroup('Catálogo y maestros', catalogNav)}
+          {user?.rol === 'ADMIN' && renderNavGroup('Administración', adminNav)}
         </nav>
       </div>
 
@@ -151,6 +178,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {user && <InactivityGuard />}
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)] sticky top-0 h-screen">
         {sidebarContent}
@@ -199,8 +227,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              {user && (
+                <div className="hidden sm:inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)]">
+                  <UserCheck
+                    className="h-3.5 w-3.5 text-[var(--accent-primary)]"
+                    aria-hidden="true"
+                  />
+                  <span className="font-medium text-[var(--text-primary)]">
+                    {user.username}
+                  </span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                      user.rol === 'ADMIN'
+                        ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
+                        : 'bg-[var(--bg-surface-subtle)] text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {user.rol}
+                  </span>
+                </div>
+              )}
               <ThemeToggle />
+              {user && (
+                <form action={logoutAction}>
+                  <button
+                    type="submit"
+                    aria-label="Cerrar sesión"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--accent-coral-border)] hover:text-[var(--accent-coral)] transition-colors cursor-pointer"
+                  >
+                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Cerrar sesión</span>
+                  </button>
+                </form>
+              )}
             </div>
           </div>
 
@@ -209,7 +269,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
                 <strong>Entorno de simulación:</strong> sin integración SII ni
-                validez tributaria. Ejecución local sin autenticación.
+                validez tributaria. Ejecución local con sesión protegida.
               </span>
             </div>
           </div>

@@ -2,6 +2,7 @@ import 'dotenv/config'
 import { PrismaClient } from '../src/generated/prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { Pool } from 'pg'
+import { hashPassword } from '../src/modules/auth/domain/password'
 
 const adapter = new PrismaPg(
   new Pool({ connectionString: process.env.DATABASE_URL })
@@ -170,7 +171,37 @@ async function seedSequences() {
   })
 }
 
+async function seedAdminUser() {
+  const username = (process.env.ADMIN_USERNAME || 'admin').trim()
+  const password = process.env.ADMIN_PASSWORD || 'AdminDte2026!'
+
+  const existing = await prisma.usuario.findUnique({
+    where: { username },
+  })
+  if (existing) {
+    if (existing.rol !== 'ADMIN') {
+      await prisma.usuario.update({
+        where: { id: existing.id },
+        data: { rol: 'ADMIN' },
+      })
+    }
+    return
+  }
+
+  const passwordHash = await hashPassword(password)
+  await prisma.usuario.create({
+    data: {
+      username,
+      nombre: 'Administrador',
+      passwordHash,
+      rol: 'ADMIN',
+      activo: true,
+    },
+  })
+}
+
 async function main() {
+  await seedAdminUser()
   await seedDemoClient()
   await seedDemoProducts()
   await seedSequences()
