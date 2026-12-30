@@ -4,6 +4,9 @@ export type AppErrorCode =
   | 'PRODUCTO_NO_ENCONTRADO'
   | 'PRODUCTO_INACTIVO'
   | 'STOCK_INVALIDO'
+  | 'STOCK_INSUFICIENTE'
+  | 'VENTA_NO_ENCONTRADA'
+  | 'MONTO_EXCEDIDO'
   | 'INTERNAL_ERROR'
 
 export class AppError extends Error {

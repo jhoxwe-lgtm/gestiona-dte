@@ -17,14 +17,16 @@ export default async function HomePage() {
   let activeProductsCount = 0
   let lowStockCount = 0
   let movementsCount = 0
+  let salesCount = 0
 
   try {
-    const [products, movs] = await Promise.all([
+    const [products, movs, sales] = await Promise.all([
       prisma.producto.findMany({
         where: { activo: true },
         select: { stockActual: true, stockMinimo: true },
       }),
       prisma.movimientoStock.count(),
+      prisma.venta.count(),
     ])
     dbConnected = true
     activeProductsCount = products.length
@@ -32,6 +34,7 @@ export default async function HomePage() {
       isLowStock(p.stockActual, p.stockMinimo)
     ).length
     movementsCount = movs
+    salesCount = sales
   } catch {
     dbConnected = false
   }
@@ -41,7 +44,7 @@ export default async function HomePage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Panel general</h1>
         <p className="text-sm text-slate-500">
-          Estado del sistema y acceso a Productos e Inventario (Fase 2).
+          Estado del sistema y acceso a Ventas, Productos e Inventario (Fase 3).
         </p>
       </div>
 
@@ -88,6 +91,18 @@ export default async function HomePage() {
               className="text-xs font-medium"
             >
               Ver productos con stock bajo →
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardDescription>Ventas confirmadas</CardDescription>
+            <CardTitle className="text-2xl">{salesCount}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Link href="/ventas" className="text-xs font-medium">
+              Ir a ventas →
             </Link>
           </CardContent>
         </Card>
