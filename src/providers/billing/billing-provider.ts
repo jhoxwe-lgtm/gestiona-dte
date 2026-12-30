@@ -1,8 +1,3 @@
-/**
- * Contract conceptual para proveedores de facturación.
- * No implementa lógica, solo define la interfaz.
- */
-
 export type BillingDocumentType = 'FACTURA_AFECTA' | 'FACTURA_EXENTA'
 
 export interface BillingLine {
@@ -17,57 +12,100 @@ export interface BillingLine {
   totalAmount: number
 }
 
-export interface BillingIssuer {
-  rut: string
-  razonSocial: string
-  businessActivity: string
-  address: string
-  commune: string
-  email: string | null
-}
-
-export interface BillingReceiver {
-  rut: string
-  razonSocial: string
-  businessActivity: string
-  address: string
-  commune: string
-  email: string | null
-}
-
 export interface BillingRequest {
   operationId: string // UUID estable: factura.id
   documentType: BillingDocumentType
   requestedAt: string // Fecha de solicitud, no de emisión
-  issuer: BillingIssuer
-  receiver: BillingReceiver
+  issuer: {
+    name: string
+    rut: string
+    businessActivity: string
+    address: string
+    commune: string
+    email: string | null
+  }
+  receiver: {
+    rut: string
+    businessName: string
+    businessActivity: string
+    address: string
+    commune: string
+    email: string | null
+    phone: string | null
+  }
   lines: BillingLine[]
+  totals: {
+    net: number
+    tax: number
+    exempt: number
+    total: number
+  }
 }
 
-export type BillingStatus = 'EMITIDA' | 'RECHAZADA' | 'PENDIENTE' | 'NO_ENCONTRADO'
+export type BillingResult =
+  | {
+      status: 'EMITIDA'
+      providerDocumentId: string
+      acceptedAt: string
+      documentDate?: string
+      metadata?: Record<string, unknown>
+    }
+  | {
+      status: 'RECHAZADA'
+      code: string
+      message: string
+      rejectedAt: string
+      metadata?: Record<string, unknown>
+    }
+  | {
+      status: 'ERROR_TRANSITORIO'
+      code: string
+      message: string
+      occurredAt: string
+      retryable: true
+      metadata?: Record<string, unknown>
+    }
+  | {
+      status: 'RESULTADO_DESCONOCIDO'
+      code: string
+      message: string
+      occurredAt: string
+      metadata?: Record<string, unknown>
+    }
 
-export interface BillingResult {
-  operationId: string
-  status: BillingStatus
-  folio?: string
-  acceptedAt?: string
-  rejectedAt?: string
-  providerDocumentId?: string
-  errorCode?: string
-  errorMessage?: string
-}
+export type BillingStatus =
+  | {
+      status: 'EMITIDA'
+      providerDocumentId: string
+      acceptedAt: string
+      documentDate?: string
+    }
+  | {
+      status: 'RECHAZADA'
+      code: string
+      message: string
+      rejectedAt: string
+    }
+  | {
+      status: 'PENDIENTE'
+      checkedAt: string
+      message?: string
+    }
+  | {
+      status: 'NO_ENCONTRADO'
+      checkedAt: string
+    }
 
 export interface BillingProvider {
+  readonly code: string
   /**
-   * Emite un documento tributario.
-   * El operationId (UUID de la factura) se pasa como identificador estable.
+   * Debe ser idempotente por operationId.
+   * Una repetición no puede crear un segundo documento.
    */
   emit(request: BillingRequest): Promise<BillingResult>
-
   /**
-   * Consulta el estado de una operación pendiente o desconocida.
-   * Obligatorio para reconciliar timeouts o respuestas perdidas.
-   * Prohíbe reintentos ciegos: si el proveedor ya aceptó, se finaliza el doc.
+   * Consulta el estado de una operación cuyo resultado se desconoce.
+   * Obligatorio para reconciliar timeouts sin duplicar documentos.
    */
-  getStatus(operationId: string): Promise<BillingResult>
+  getStatus(operationId: string): Promise<BillingStatus>
 }

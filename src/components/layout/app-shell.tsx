@@ -6,6 +6,9 @@ import { usePathname } from 'next/navigation'
 const navItems = [
   { href: '/', label: 'Inicio' },
   { href: '/ventas', label: 'Ventas' },
+  { href: '/facturacion', label: 'Facturación' },
+  { href: '/facturas', label: 'Facturas' },
+  { href: '/clientes', label: 'Clientes' },
   { href: '/productos', label: 'Productos' },
   { href: '/inventario', label: 'Inventario' },
 ]
@@ -24,7 +27,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               GestionaDTE
             </Link>
-            <p className="text-xs text-slate-500 mt-0.5">MVP Local — Fase 3</p>
+            <p className="text-xs text-slate-500 mt-0.5">MVP Local — Fase 4</p>
           </div>
           <nav className="p-3 flex md:flex-col gap-1 overflow-x-auto">
             {navItems.map((item) => {

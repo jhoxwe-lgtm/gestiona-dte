@@ -1,78 +1,132 @@
-import {
-  type BillingProvider,
-  type BillingRequest,
-  type BillingResult,
+import { normalizeRut } from '@/lib/rut'
+import type {
+  BillingProvider,
+  BillingRequest,
+  BillingResult,
+  BillingStatus,
 } from './billing-provider'
 
+export interface MockBillingProviderOptions {
+  rejectRuts?: string[]
+  transientErrorRuts?: string[]
+  unknownResultRuts?: string[]
+}
+
 /**
- * MockBillingProvider - Simula un proveedor de facturación.
- * Para Fase 1, el Mock:
- * - NO asigna folio (lo asigna BillingService usando SequenceService)
- * - Acepta o rechaza de forma determinista según un RUT preconfigurado
- * - Registra eventos en el historial
+ * MockBillingProvider — simula un proveedor de facturación sin conexión al SII.
+ * NO genera ni asigna folios (responsabilidad de BillingService + SequenceService).
  */
 export class MockBillingProvider implements BillingProvider {
-  private rechazarRut: string | null = null
-  private resultadosCache = new Map<string, BillingResult>()
+  readonly code = 'mock'
+  private rejectRuts: Set<string>
+  private transientErrorRuts: Set<string>
+  private unknownResultRuts: Set<string>
+  private results = new Map<string, BillingStatus>()
+  private sequence = 0
 
-  constructor(options?: { rechazarRut?: string }) {
-    if (options?.rechazarRut) this.rechazarRut = options.rechazarRut
+  constructor(options: MockBillingProviderOptions = {}) {
+    this.rejectRuts = new Set(
+      (options.rejectRuts ?? []).map((r) => normalizeRut(r)).filter(Boolean)
+    )
+    this.transientErrorRuts = new Set(
+      (options.transientErrorRuts ?? [])
+        .map((r) => normalizeRut(r))
+        .filter(Boolean)
+    )
+    this.unknownResultRuts = new Set(
+      (options.unknownResultRuts ?? [])
+        .map((r) => normalizeRut(r))
+        .filter(Boolean)
+    )
   }
 
   async emit(request: BillingRequest): Promise<BillingResult> {
-    // Verificar si ya existe un resultado cacheado (idempotencia)
-    if (this.resultadosCache.has(request.operationId)) {
-      return this.resultadosCache.get(request.operationId)!
+    const existing = this.results.get(request.operationId)
+    if (existing) {
+      if (existing.status === 'EMITIDA') {
+        return {
+          status: 'EMITIDA',
+          providerDocumentId: existing.providerDocumentId,
+          acceptedAt: existing.acceptedAt,
+          documentDate: existing.documentDate,
+        }
+      }
+      if (existing.status === 'RECHAZADA') {
+        return {
+          status: 'RECHAZADA',
+          code: existing.code,
+          message: existing.message,
+          rejectedAt: existing.rejectedAt,
+        }
+      }
     }
 
-    // Simular latencia mínima
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    const receiverRut = normalizeRut(request.receiver.rut)
+    const now = new Date().toISOString()
 
-    const result: BillingResult = {
-      operationId: request.operationId,
-      status: this.isRutARechazar(request.receiver.rut) ? 'RECHAZADA' : 'EMITIDA',
-      providerDocumentId: `MOCK-${Date.now()}`,
-      acceptedAt: this.isRutARechazar(request.receiver.rut) ? undefined : new Date().toISOString(),
-      rejectedAt: this.isRutARechazar(request.receiver.rut)
-        ? new Date().toISOString()
-        : undefined,
-      folio: this.isRutARechazar(request.receiver.rut) ? undefined : undefined, // El folio se asigna en el servicio
+    if (this.transientErrorRuts.has(receiverRut)) {
+      this.results.set(request.operationId, {
+        status: 'PENDIENTE',
+        checkedAt: now,
+        message: 'Error transitorio simulado en proveedor mock.',
+      })
+      return {
+        status: 'ERROR_TRANSITORIO',
+        code: 'MOCK_ERROR_TRANSITORIO',
+        message: 'El proveedor simulado tuvo un error temporal.',
+        occurredAt: now,
+        retryable: true,
+      }
     }
 
-    if (this.isRutARechazar(request.receiver.rut)) {
-      result.errorCode = 'RECHAZADO_SIN_CONCEPTO'
-      result.errorMessage = 'Documento rechazado por el proveedor'
+    if (this.unknownResultRuts.has(receiverRut)) {
+      this.results.set(request.operationId, {
+        status: 'PENDIENTE',
+        checkedAt: now,
+        message: 'Resultado desconocido simulado; requiere reconciliación.',
+      })
+      return {
+        status: 'RESULTADO_DESCONOCIDO',
+        code: 'MOCK_RESULTADO_DESCONOCIDO',
+        message: 'No se recibió confirmación del proveedor simulado.',
+        occurredAt: now,
+      }
     }
 
-    this.resultadosCache.set(request.operationId, result)
-    return result
+    if (this.rejectRuts.has(receiverRut)) {
+      const rejected: BillingResult = {
+        status: 'RECHAZADA',
+        code: 'RUT_RECHAZADO_SIMULADO',
+        message: `El RUT receptor ${receiverRut} está configurado para rechazo simulado.`,
+        rejectedAt: now,
+      }
+      this.results.set(request.operationId, rejected)
+      return rejected
+    }
+
+    this.sequence += 1
+    const providerDocumentId = `MOCK-DOC-${Date.now()}-${this.sequence}`
+    const accepted: BillingResult = {
+      status: 'EMITIDA',
+      providerDocumentId,
+      acceptedAt: now,
+      documentDate: now,
+    }
+    this.results.set(request.operationId, {
+      status: 'EMITIDA',
+      providerDocumentId,
+      acceptedAt: now,
+      documentDate: now,
+    })
+    return accepted
   }
 
-  async getStatus(operationId: string): Promise<BillingResult> {
-    // Si está en cache, devolver el resultado
-    if (this.resultadosCache.has(operationId)) {
-      return this.resultadosCache.get(operationId)!
-    }
-
-    // Si no está en cache, el documento no se ha emitido
+  async getStatus(operationId: string): Promise<BillingStatus> {
+    const existing = this.results.get(operationId)
+    if (existing) return existing
     return {
-      operationId,
       status: 'NO_ENCONTRADO',
+      checkedAt: new Date().toISOString(),
     }
-  }
-
-  /**
-   * Configura el RUT que debe rechazar el Mock.
-   * Útil para pruebas de rechazo y reintento.
-   */
-  setRechazarRut(rut: string | null): void {
-    this.rechazarRut = rut
-  }
-
-  private isRutARechazar(rut: string): boolean {
-    // Normalizar RUT para comparación
-    const rutNormalizado = rut.replace(/[.\-]/g, '')
-    const rutRechazarNormalizado = this.rechazarRut?.replace(/[.\-]/g, '')
-    return rutNormalizado === rutRechazarNormalizado
   }
 }
