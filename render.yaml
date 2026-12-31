@@ -17,7 +17,7 @@ services:
       - key: NODE_OPTIONS
         value: --max-old-space-size=256
       - key: S3_REGION
-        value: auto
+        value: us-east-2
       - key: S3_FORCE_PATH_STYLE
         value: "true"
       - key: DATABASE_URL
